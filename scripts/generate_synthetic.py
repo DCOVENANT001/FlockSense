@@ -18,12 +18,15 @@ def main() -> None:
     flocks, weekly = generate_synthetic(
         settings.synthetic, load_standards(), settings.defaults.target_sale_age_days
     )
-    dataset_from_frames(flocks.astype(str), weekly)  # fail loudly if the generator breaks the contract
+    # Fail loudly if the generator ever breaks the data contract.
+    dataset_from_frames(flocks.astype(str), weekly)
 
     folder = repo_path(settings.paths.synthetic_dir)
     folder.mkdir(parents=True, exist_ok=True)
-    flocks.to_csv(folder / f"{SYNTHETIC_FILE_PREFIX}flocks.csv", index=False)
-    weekly.to_csv(folder / f"{SYNTHETIC_FILE_PREFIX}weekly_records.csv", index=False)
+    for name, frame in (("flocks", flocks), ("weekly_records", weekly)):
+        frame.to_csv(
+            folder / f"{SYNTHETIC_FILE_PREFIX}{name}.csv", index=False, lineterminator="\n"
+        )
     print(f"wrote {len(flocks)} SYNTHETIC flocks ({len(weekly)} weekly rows) to {folder}")
 
 
