@@ -95,3 +95,65 @@ FCR, is written in the docstring with its known bias."
 PCHIP interpolation, and I fit a Gompertz curve with the hatch weight fixed, so
 that three farm weighings are enough to estimate both the curve and its
 uncertainty."
+
+---
+
+## 2026-12-21: Step 3, sale-weight prediction
+
+**Built** `flocksense/predict/`, a package with one file per concern:
+`base.py` (shared types and the `Predictor` protocol), `curve_scaling.py`,
+`gompertz.py`, `calibration.py` (empirical intervals) and `api.py`
+(`predict_sale_weight` plus the method registry).
+
+**Decisions**
+- **One interface, a registry and automatic fallback.** Callers ask for a
+  method; if it cannot give a trustworthy answer it raises
+  `PredictionUnavailable("reason")`, and the API falls back to curve scaling
+  and *records the reason*. Adding the future ML model means one new file and
+  one registry line.
+- **Curve scaling averages ratios on the log scale with recency weights**
+  (half-life of 1 week), so 10% over and 10% under cancel out and the latest
+  weighing counts most.
+- **Gompertz safeguards:** at least 3 weighings, bounded parameters started from
+  the breed-standard fit, rejection if the forecast falls outside 50 to 150% of
+  the standard, and a Monte Carlo interval from 2,000 parameter draws.
+- **Intervals always say where they came from:** a backtest-derived interval
+  names its data source; the fixed ±10% fallback says that it is a fixed value.
+
+**Interview line:** "Both methods sit behind one interface with automatic,
+explained fallback, so a farmer always gets a forecast and is told which
+method produced it and why."
+
+---
+
+## 2026-12-21: Step 4, alerts and backtest
+
+**Built**
+- `flocksense/alerts.py`: three threshold rules (mortality spike, growth lag,
+  feed efficiency) that return `{week, type, severity, message}` in farmer language.
+- `flocksense/validate.py`: a leave-future-out backtest at cutoffs 2, 3 and 4,
+  with MAE, MAPE and 90% coverage per data source, method and cutoff.
+- `flocksense/backtest_outputs.py` and `scripts/run_backtest.py`: CSV and
+  Markdown tables and PNG figures in `figures/`; residuals saved for the app.
+
+**Decisions**
+- **Leave-one-flock-out intervals in the backtest.** A flock's curve-scaling
+  interval is built from the *other* flocks' residuals only, so no flock grades
+  its own interval.
+- **A minimum count for the "2× trailing mean" mortality rule** (3 deaths),
+  so 2 deaths after a week of 0 is not called a spike. This is in `config.yaml`.
+- **Synthetic and real results are never pooled** in the tables.
+
+**First result (synthetic, 40 flocks; a pipeline check, not evidence):**
+breed-standard scaling had 4.5 to 5.8% MAPE with 85% interval coverage.
+Gompertz was *worse*: 7.8 to 10.4% MAPE, and its Monte Carlo interval covered
+only 52 to 55%, so it is overconfident. This is a genuine finding: extrapolating
+an S-curve from points before its inflection is unstable, and the parameter
+covariance from 3 to 4 points understates the real uncertainty. It is reported
+as it is, not tuned away. The README discusses it, and an improvement is noted
+as an option for the owner to decide on.
+
+**Interview line:** "I tested the forecasts the way they'd be used, predicting
+sale weight from only the first 2 to 4 weeks, and the simple breed-scaling
+baseline beat the Gompertz model, which tells me early-week curve fitting
+needs prior information before it can be trusted."

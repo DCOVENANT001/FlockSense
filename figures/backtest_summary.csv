@@ -1,0 +1,7 @@
+data_source,method,cutoff_week,n_flocks,mae_kg,mape_pct,coverage_90_pct,n_fallbacks
+synthetic,curve_scaling,2,40,0.1494,5.8186,85.0000,0
+synthetic,curve_scaling,3,40,0.1364,5.3049,85.0000,0
+synthetic,curve_scaling,4,40,0.1147,4.5055,85.0000,0
+synthetic,gompertz,2,40,0.1494,5.8186,85.0000,40
+synthetic,gompertz,3,40,0.2671,10.3839,55.0000,18
+synthetic,gompertz,4,40,0.1961,7.8047,52.5000,11
