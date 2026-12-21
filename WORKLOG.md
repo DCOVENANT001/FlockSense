@@ -157,3 +157,51 @@ as an option for the owner to decide on.
 sale weight from only the first 2 to 4 weeks, and the simple breed-scaling
 baseline beat the Gompertz model, which tells me early-week curve fitting
 needs prior information before it can be trusted."
+
+---
+
+## 2026-12-21: Steps 5 and 6, app, CI, README and notebook
+
+**Built**
+- `app.py` (thin) plus `flocksense/ui/` (data sources, page sections, Plotly
+  charts) and `flocksense/analysis.py`, which bundles metrics, forecast and
+  alerts so the app, the report and the notebook always agree.
+- `flocksense/report.py`: one-page CSV and PDF report, labelled SYNTHETIC
+  and PLACEHOLDER where they apply.
+- `.github/workflows/ci.yml`: ruff, pytest, and a guard that fails if real farm
+  data is ever tracked in git.
+- `README.md` written as a short research paper; `notebooks/analysis.ipynb`
+  generated and executed by `scripts/build_notebook.py`.
+
+**Decisions**
+- **The app defaults to the method that validated best** (curve scaling), set in
+  `config.yaml`. Checking the running app showed why: from week 3, Gompertz
+  forecast 3.40 kg (3.29 to 3.44) for a flock that reached 2.72 kg. Showing
+  farmers a confidently wrong number by default would be irresponsible.
+- **Mobile-first by testing on a 375 px viewport,** which led to hiding the
+  Plotly toolbar (it covered the titles) and Streamlit's developer menu.
+- **A smoke test of the app found a real bug:** submitting the hand-entry form
+  with no weeks crashed the app. It now explains what is missing.
+- **The notebook is generated from a script,** so its source is reviewable in
+  git and its outputs always come from the current code.
+- **The README leaves slots for facts it must not invent** (Nigerian
+  production statistics, how buyers price birds), marked "Owner to add/confirm".
+
+**Interview line:** "I let the backtest choose the app's default method; when
+the evidence showed the curve model was overconfident, the simpler method
+became the default, and the README says exactly why."
+
+---
+
+## Open items (need the owner)
+
+1. Official breed-standard tables (Ross 308, Cobb 500), transcribed into
+   `data/breed_standards/`, then regenerate the synthetic data, backtest and notebook.
+2. FARM_A's real flock in `data/real/` (consent confirmed, anonymised).
+3. Create the GitHub repo, push, and deploy on Streamlit Community Cloud
+   (owner's accounts); add the live link to the README.
+4. README "Owner to add/confirm" items in §2.
+5. Decide whether to improve early-week Gompertz (prior from the breed standard,
+   residual-calibrated intervals). Listed in Future work.
+6. Optional side task: re-analysis of the undergraduate thesis data (WAD goats,
+   ANOVA, Tukey HSD) in a separate notebook. Needs the thesis data file.
