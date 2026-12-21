@@ -3,7 +3,7 @@ name = "flocksense"
 version = "0.1.0"
 description = "Turn weekly broiler farm records into performance metrics, breed benchmarks, sale-weight forecasts and explainable alerts."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "Covenant Ademola" }]
 requires-python = ">=3.13"
 
