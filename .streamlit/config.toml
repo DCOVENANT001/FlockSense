@@ -1,0 +1,12 @@
+[theme]
+base = "light"
+primaryColor = "#DD8452"
+
+[server]
+maxUploadSize = 5   # MB; farm CSVs are tiny
+
+[client]
+toolbarMode = "viewer"   # hide developer options (Deploy, Rerun) from visitors
+
+[browser]
+gatherUsageStats = false

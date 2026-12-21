@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -33,6 +34,7 @@ class PathsConfig(_Strict):
 
 class DefaultsConfig(_Strict):
     target_sale_age_days: int = Field(gt=0)
+    app_method: Literal["curve_scaling", "gompertz"]
 
 
 class MortalityAlertConfig(_Strict):

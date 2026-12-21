@@ -12,6 +12,9 @@ paths:
 
 defaults:
   target_sale_age_days: 42   # the spec's default sale age (6 weeks)
+  # Method the app shows first. Set to whichever method validates best in the
+  # backtest (see figures/backtest_summary.md); currently curve scaling.
+  app_method: curve_scaling
 
 alerts:
   mortality:
