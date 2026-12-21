@@ -1,0 +1,78 @@
+# FlockSense configuration.
+# Every tunable threshold and model setting lives here, never hard-coded in the
+# code, so a reviewer can see (and challenge) each number in one place.
+
+paths:
+  breed_standards_dir: data/breed_standards
+  synthetic_dir: data/synthetic
+  real_dir: data/real
+  templates_dir: data/templates
+  figures_dir: figures
+  calibration_file: data/calibration/residuals.json
+
+defaults:
+  target_sale_age_days: 42   # the spec's default sale age (6 weeks)
+
+alerts:
+  mortality:
+    # Rule A: weekly deaths above this % of the birds alive at the start of the week.
+    pct_of_alive_threshold: 1.0
+    # Rule B: weekly deaths above this multiple of the mean of earlier weeks.
+    trailing_mean_multiplier: 2.0
+    # Rule B is ignored below this many deaths, so 2 deaths after a week of 0
+    # does not count as a "spike".
+    min_deaths_for_trailing_rule: 3
+    # Severity is "high" when deaths exceed this % of birds alive.
+    high_severity_pct: 2.0
+  growth:
+    # Alert when the flock's weight falls below this % of the breed standard.
+    pct_of_standard_threshold: 90.0
+    high_severity_pct_of_standard: 80.0
+  feed_efficiency:
+    # Alert when FCR exceeds the standard-implied FCR by this factor.
+    fcr_ratio_threshold: 1.10
+    high_severity_fcr_ratio: 1.25
+
+prediction:
+  # Interval reported for every method: the 5th to 95th percentile (90 % interval).
+  interval_lower_quantile: 0.05
+  interval_upper_quantile: 0.95
+  curve_scaling:
+    # Recent weeks say more about the flock's trajectory than early weeks.
+    # A week's weight in the average halves every `recency_half_life_weeks`.
+    recency_half_life_weeks: 1.0
+    # With fewer backtest residuals than this, use the fixed fallback interval.
+    min_residuals_for_empirical_interval: 20
+    fallback_relative_half_width: 0.10   # +/- 10 %
+  gompertz:
+    min_weighed_points: 3
+    monte_carlo_draws: 2000
+    random_seed: 2026
+    # Bounds on the asymptotic (mature) weight A, as multiples of the A fitted
+    # to the breed standard. These stop the optimiser wandering to absurd values.
+    asymptote_bounds_multiplier: [0.4, 2.5]
+    # Bounds on the growth-rate constant k (per day).
+    rate_bounds_per_day: [0.005, 0.15]
+    # The forecast is rejected (falls back to curve scaling) when the point
+    # forecast at sale age is outside this range of the breed standard.
+    plausible_pct_of_standard: [50.0, 150.0]
+    max_fit_iterations: 5000
+
+backtest:
+  cutoff_weeks: [2, 3, 4]
+
+synthetic:
+  random_seed: 42
+  n_flocks: 40
+  n_farms: 8
+  breeds: [ross_308, cobb_500]
+  chicks_placed_range: [200, 1500]
+  growth_multiplier_sd: 0.08        # between-flock spread of growth
+  late_growth_drift_sd: 0.05        # flocks diverge from the standard's shape over time
+  weekly_weight_noise_sd: 0.03      # weighing error and sampling noise
+  missing_weighing_probability: 0.25
+  baseline_weekly_mortality_pct: 0.6
+  first_week_extra_mortality_pct: 0.8
+  mortality_event_probability: 0.06
+  mortality_event_pct_range: [2.0, 5.0]
+  feed_noise_sd: 0.05

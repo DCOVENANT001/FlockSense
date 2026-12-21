@@ -1,0 +1,29 @@
+[project]
+name = "flocksense"
+version = "0.1.0"
+description = "Turn weekly broiler farm records into performance metrics, breed benchmarks, sale-weight forecasts and explainable alerts."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Covenant Ademola" }]
+requires-python = ">=3.13"
+
+[tool.setuptools.packages.find]
+include = ["flocksense*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+# E/F: pyflakes + pycodestyle, I: import order, B: bugbear, UP: modern syntax,
+# N: naming, SIM: simplifications, NPY: numpy-specific checks.
+select = ["E", "F", "I", "B", "UP", "N", "SIM", "NPY"]
+
+[tool.ruff.lint.pep8-naming]
+# Allow conventional maths names used in growth-model formulas (A, W, etc.).
+ignore-names = ["A", "W", "W0", "A0"]
