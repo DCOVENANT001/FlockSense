@@ -7,12 +7,11 @@ from flocksense.analysis import analyse_flock
 from flocksense.predict import Method
 from flocksense.ui import html, svg, words
 from flocksense.ui.words import Tone, View
-from tests.conftest import make_flock
 
 
 @pytest.fixture
-def healthy():
-    return analyse_flock(make_flock([0.15, 0.40, 0.80, 1.30]), method=Method.CURVE_SCALING)
+def healthy(flock_factory):
+    return analyse_flock(flock_factory([0.15, 0.40, 0.80, 1.30]), method=Method.CURVE_SCALING)
 
 
 @pytest.mark.parametrize(
@@ -50,13 +49,13 @@ def test_headline_is_calm_when_nothing_is_wrong(healthy):
     assert words.headline(healthy) == "Your birds are doing well."
 
 
-def test_headline_flags_a_bad_latest_week():
-    flock = make_flock([0.15, 0.40, 0.80, 1.30], deaths=[0, 0, 0, 60])  # 6% in week 4
+def test_headline_flags_a_bad_latest_week(flock_factory):
+    flock = flock_factory([0.15, 0.40, 0.80, 1.30], deaths=[0, 0, 0, 60])  # 6% in week 4
     assert words.headline(analyse_flock(flock)) == "Your birds need a look this week."
 
 
-def test_checks_link_to_the_right_page_newest_first():
-    flock = make_flock([0.15, 0.40, 0.80, 1.30], deaths=[20, 0, 0, 30])
+def test_checks_link_to_the_right_page_newest_first(flock_factory):
+    flock = flock_factory([0.15, 0.40, 0.80, 1.30], deaths=[20, 0, 0, 30])
     rows = words.checks(analyse_flock(flock))
     assert [r.week for r in rows] == sorted((r.week for r in rows), reverse=True)
     assert {r.view for r in rows} == {View.BIRDS}
@@ -75,8 +74,8 @@ def test_weight_chart_draws_normal_forecast_and_every_weigh_in(healthy):
     assert f"{healthy.prediction.point_kg:.2f} kg" in chart
 
 
-def test_deaths_chart_marks_flagged_weeks_and_future_weeks():
-    analysis = analyse_flock(make_flock([0.15, 0.40, 0.80, 1.30], deaths=[30, 1, 1, 1]))
+def test_deaths_chart_marks_flagged_weeks_and_future_weeks(flock_factory):
+    analysis = analyse_flock(flock_factory([0.15, 0.40, 0.80, 1.30], deaths=[30, 1, 1, 1]))
     chart = svg.deaths_chart(analysis)
     assert chart.count("<rect") == 6  # four recorded weeks plus two still to come
     assert chart.count('stroke-dasharray="3 3"') == 2
