@@ -165,6 +165,18 @@ Thresholds live in `config.yaml`.
 | Growth lag | weight < 90% of standard (high severity < 80%) | "Birds are growing slowly: in week 4 they weighed 0.95 kg, 84% of the 1.13 kg expected…" |
 | Feed efficiency | FCR > standard-implied FCR × 1.10 | "Feed is not turning into weight well in week 5: 1.95 kg of feed per kg of bird, against about 1.62…" |
 
+### 5.5 The app: the answer first, the explanation one tap away
+
+The home screen shows a few big numbers in everyday words: the weight on
+selling day with its likely range, size compared with normal ("8% bigger"),
+birds alive and lost ("about 5 in every 100"), feed needed to grow 1 kg, and a
+short "Things to check" list made from the alert rules. Tapping any box opens a
+plain-words page for it: one sentence with the answer, a simple picture, why
+it matters, and a numbered "What you can do" list. Technical detail (method,
+interval type, fallback reasons) sits under "Details for experts". All of the
+wording is generated from the analysis by `flocksense/ui/words.py`, which is
+unit-tested, so the text can never disagree with the numbers.
+
 ## 6. Validation design (`flocksense/validate.py`)
 
 A **leave-future-out backtest**: for every completed flock (one with a recorded

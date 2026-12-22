@@ -193,6 +193,49 @@ became the default, and the README says exactly why."
 
 ---
 
+## 2026-12-21: Step 7, farmer-first redesign of the app
+
+**Built**
+- Three design directions on a design canvas. The owner chose A (clean
+  dashboard) plus C (plain-words explanations), with C's pages one tap away from
+  A's cards, and asked for everyday words throughout.
+- The Streamlit app rebuilt to match. `app.py` stays thin; `flocksense/ui/` now
+  has `words.py` (sentences and verdicts), `svg.py` (charts), `html.py` (card
+  pieces), `theme.py`, `palette.py`, `nav.py`, `controls.py` and `views/` (one
+  module per screen). The old `sections.py` and `charts.py` are gone, and so is
+  the Plotly dependency.
+- New tests in `tests/test_ui_words.py` and a rewritten `tests/test_app.py` (105 in all, up from 82),
+  including one that taps each card and checks its explanation opens and the
+  back link returns. 105 tests pass; ruff is clean.
+
+**Decisions**
+- **Plain words over technical terms on the main screen.** "Feed to grow 1 kg"
+  instead of FCR, "about 4 in every 100" instead of 4.0% mortality, "size
+  compared with normal" instead of % of breed standard. The terms are still in
+  the PDF report, the weekly table and "Details for experts".
+- **The wording is generated and tested, not typed into the page,** so the
+  sentences follow the data and the `config.yaml` thresholds (for example, the
+  headline only says "doing well" when the latest week has no serious alert).
+- **The whole card is the tap target:** a real button laid invisibly over each
+  card, so it works with touch, mouse, keyboard and screen readers.
+- **The current screen lives in the URL (`?view=weight`)** so pages can be
+  shared and a refresh keeps the place, while uploads and settings survive
+  moving between screens. Hand-entered data is now kept too (before, any later
+  click lost it).
+- **SVG charts instead of Plotly:** they look the same on every phone and do not
+  fight the card's tap target. Streamlit's `st.html` strips inline SVG, which a
+  check in the browser caught, so charts are embedded as images.
+- The synthetic label became a header pill ("Practice data · synthetic, not a
+  real farm") plus a footer sentence on every screen. The placeholder-standard
+  warning moved to the footer of every screen.
+
+**Interview line:** "The home screen gives a farmer the answer in a few big
+numbers, and any number they tap explains itself in plain words with what to do
+next; the sentences are generated from the analysis and unit-tested, so they
+can't drift from the numbers."
+
+---
+
 ## Open items (need the owner)
 
 1. Official breed-standard tables (Ross 308, Cobb 500), transcribed into

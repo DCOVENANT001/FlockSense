@@ -47,10 +47,16 @@ flocksense/                The library. No Streamlit imports outside flocksense/
   backtest_outputs.py      Backtest tables (CSV/Markdown) and figures (PNG)
   synthetic.py             Reproducible synthetic flocks
   report.py                One-page CSV / PDF flock report
-  ui/                      Streamlit UI
-    data_sources.py        Demo / upload / hand entry / local real data
-    sections.py            Banners, cards, charts, alerts, downloads
-    charts.py              Plotly figures (Streamlit-free, tested)
+  ui/                      Streamlit UI (home screen + one plain-words page per card)
+    words.py               Numbers -> plain sentences and verdicts (Streamlit-free, tested)
+    svg.py                 Weight and deaths charts as SVG strings (Streamlit-free, tested)
+    html.py                Card building blocks; escapes user text (Streamlit-free, tested)
+    palette.py             The app's colours
+    theme.py               Stylesheet; makes whole cards tappable
+    nav.py                 Screen in the URL (?view=), tap_card(), back link
+    controls.py            Header and "Change flock or data" panel (on every screen)
+    data_sources.py        Practice / upload / hand entry / local real data
+    views/                 home.py, weight.py, size.py, birds.py, feed.py; RENDERERS map
 data/
   breed_standards/         <breed>.csv (placeholders until official values arrive)
   templates/               Blank CSV templates + column guide
@@ -73,6 +79,11 @@ tests/                     pytest suite, one test file per module
 - Core functions are pure: data in, data out, no file I/O, no global state.
   I/O happens in `dataset.py`, `scripts/` and `app.py`.
 - Streamlit is imported only in `app.py` and `flocksense/ui/`.
+- App text is for farmers: everyday words, the answer first (see `ui/words.py`).
+  Technical detail goes under "Details for experts", never on the main cards.
+- `st.html` strips inline `<svg>`: pass charts and icons through `html.image()`.
+- Each home card opens its explanation through `nav.tap_card()` (an invisible
+  real button over the card, so touch, keyboard and screen readers all work).
 - Prefer clear vectorised pandas over clever code. Explain non-obvious maths in
   a comment.
 

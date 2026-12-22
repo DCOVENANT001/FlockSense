@@ -18,10 +18,12 @@ from flocksense.predict import ResidualCalibration
 from flocksense.schemas import WEEKLY_COLUMNS, Breed, DataValidationError
 from flocksense.synthetic import SYNTHETIC_FILE_PREFIX
 
-DEMO = "Demo flocks (SYNTHETIC)"
-UPLOAD = "Upload CSV files"
+DEMO = "Practice flocks (synthetic)"
+UPLOAD = "Upload my CSV files"
 MANUAL = "Enter records by hand"
-LOCAL_REAL = "Local real data (data/real)"
+LOCAL_REAL = "Real farm data on this computer"
+
+_MANUAL_RESULT = "manual_dataset"  # session key for the last analysed hand entry
 
 
 def available_sources() -> list[str]:
@@ -109,7 +111,8 @@ def manual_dataset() -> Dataset | None:
         )
         submitted = st.form_submit_button("Analyse", width="stretch")
     if not submitted:
-        return None
+        # Keep the last good entry so tapping around the app does not lose it.
+        return st.session_state.get(_MANUAL_RESULT)
 
     weekly = weekly.dropna(subset=["feed_kg", "deaths"], how="all").assign(flock_id=flock_id)
     if weekly.empty:
@@ -129,10 +132,12 @@ def manual_dataset() -> Dataset | None:
         ]
     )
     try:
-        return dataset_from_frames(flocks, weekly[list(WEEKLY_COLUMNS)])
+        dataset = dataset_from_frames(flocks, weekly[list(WEEKLY_COLUMNS)])
     except DataValidationError as error:
         show_validation_error(error)
-    return None
+        return None
+    st.session_state[_MANUAL_RESULT] = dataset
+    return dataset
 
 
 def local_real_dataset() -> Dataset | None:

@@ -1,6 +1,11 @@
 [theme]
 base = "light"
-primaryColor = "#DD8452"
+primaryColor = "#0071E3"
+backgroundColor = "#F5F5F7"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1D1D1F"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+baseRadius = "12px"
 
 [server]
 maxUploadSize = 5   # MB; farm CSVs are tiny
