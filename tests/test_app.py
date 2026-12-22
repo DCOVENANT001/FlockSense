@@ -108,7 +108,25 @@ def test_practice_is_offered_only_without_real_farm_data(monkeypatch, tmp_path):
     assert data_sources.available_sources()[0] == data_sources.DEMO
     (tmp_path / "flocks.csv").touch()
     sources = data_sources.available_sources()
-    assert sources[0] == data_sources.LOCAL_REAL and data_sources.DEMO not in sources
+    assert sources[0] == data_sources.REAL and data_sources.DEMO not in sources
+
+
+def test_private_records_come_before_published_ones(monkeypatch, tmp_path):
+    monkeypatch.setattr(data_sources, "repo_path", lambda folder: tmp_path / folder)
+    paths = get_settings().paths
+    for folder in (paths.public_dir, paths.real_dir):  # published first, then private appears
+        (tmp_path / folder).mkdir(parents=True)
+        (tmp_path / folder / "flocks.csv").touch()
+        assert data_sources.real_data_dir() == tmp_path / folder
+
+
+def test_the_online_app_opens_on_the_published_farm(monkeypatch):
+    public = repo_path(get_settings().paths.public_dir)
+    monkeypatch.setattr(data_sources, "real_data_dir", lambda: public)
+    app = AppTest.from_file(str(repo_path("app.py")), default_timeout=60).run()
+    assert not app.exception
+    assert "Practice flock" not in _html(app)
+    assert app.radio(key="source").value == data_sources.REAL
 
 
 def test_manual_entry_without_any_week_explains_instead_of_crashing(app):

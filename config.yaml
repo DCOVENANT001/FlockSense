@@ -6,9 +6,14 @@ paths:
   breed_standards_dir: data/breed_standards
   synthetic_dir: data/synthetic
   real_dir: data/real
+  public_dir: data/public
   templates_dir: data/templates
   figures_dir: figures
   calibration_file: data/calibration/residuals.json
+
+privacy:
+  # Flocks whose farmer agreed to their numbers being public (scripts/publish_farm.py).
+  public_flocks: [GK_FARM_F1]
 
 defaults:
   target_sale_age_days: 42   # the spec's default sale age (6 weeks)

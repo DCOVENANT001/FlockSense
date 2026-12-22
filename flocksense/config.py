@@ -27,9 +27,14 @@ class PathsConfig(_Strict):
     breed_standards_dir: str
     synthetic_dir: str
     real_dir: str
+    public_dir: str
     templates_dir: str
     figures_dir: str
     calibration_file: str
+
+
+class PrivacyConfig(_Strict):
+    public_flocks: tuple[str, ...]
 
 
 class DefaultsConfig(_Strict):
@@ -130,6 +135,7 @@ class Settings(_Strict):
     """The whole of ``config.yaml``."""
 
     paths: PathsConfig
+    privacy: PrivacyConfig
     defaults: DefaultsConfig
     assumptions: AssumptionsConfig
     alerts: AlertsConfig

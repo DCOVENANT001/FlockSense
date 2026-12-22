@@ -1,0 +1,2 @@
+flock_id,farm_code,farm_name,location,breed,start_date,start_date_confirmed,chicks_placed,target_sale_age_days,is_synthetic,data_notes
+GK_FARM_F1,GK_FARM,GK's Farm,Nigeria,,2026-12-01,false,100,,false,The farmer has not confirmed the start date.

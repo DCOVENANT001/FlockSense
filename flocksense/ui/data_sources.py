@@ -1,4 +1,4 @@
-"""Where the app's data comes from: demo, upload, manual entry or local real data.
+"""Where the app's data comes from: a real farm, upload, manual entry or practice flocks.
 
 Each loader returns a validated ``Dataset`` or ``None``. Validation errors are
 shown to the user as a plain list, so a farmer can fix their file.
@@ -7,6 +7,7 @@ shown to the user as a plain list, so a farmer can fix their file.
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -19,7 +20,7 @@ from flocksense.schemas import Breed, DataValidationError
 from flocksense.synthetic import SYNTHETIC_FILE_PREFIX
 
 # The labels on the "Whose birds?" switch: one or two words each, so they fit a phone.
-LOCAL_REAL = "Real farm"
+REAL = "Real farm"
 DEMO = "Practice"
 UPLOAD = "Add files"
 MANUAL = "Type in"
@@ -34,14 +35,19 @@ _MANUAL_FLOCK_ID = "MY_FLOCK"
 _MANUAL_RESULT = "manual_dataset"  # session key for the last analysed hand entry
 
 
+def real_data_dir() -> Path | None:
+    """The private records on this computer, else the published ones, else None."""
+    paths = get_settings().paths
+    folders = (repo_path(paths.real_dir), repo_path(paths.public_dir))
+    return next((f for f in folders if (f / "flocks.csv").exists()), None)
+
+
 def available_sources() -> list[str]:
     """Data sources to offer; the app opens on the first one.
 
-    Practice flocks are only a stand-in: they are offered where there is no real
-    farm data (such as the public web version), which would otherwise open empty.
+    Practice flocks are only a stand-in, for a copy with no real farm to show.
     """
-    has_real = (repo_path(get_settings().paths.real_dir) / "flocks.csv").exists()
-    return [LOCAL_REAL if has_real else DEMO, UPLOAD, MANUAL]
+    return [REAL if real_data_dir() else DEMO, UPLOAD, MANUAL]
 
 
 @st.cache_resource
@@ -165,9 +171,9 @@ def manual_dataset() -> Dataset | None:
     return dataset
 
 
-def local_real_dataset() -> Dataset | None:
+def real_dataset() -> Dataset | None:
     try:
-        return load_dataset_dir(repo_path(get_settings().paths.real_dir))
+        return load_dataset_dir(real_data_dir())
     except DataValidationError as error:
         show_validation_error(error)
     return None
@@ -179,6 +185,6 @@ def load_source(source: str) -> Dataset | None:
         DEMO: demo_dataset,
         UPLOAD: upload_dataset,
         MANUAL: manual_dataset,
-        LOCAL_REAL: local_real_dataset,
+        REAL: real_dataset,
     }
     return loaders[source]()

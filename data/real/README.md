@@ -11,6 +11,9 @@ Files (columns are explained in `data/templates/README.md`):
 **When a farmer sends a new week,** add one line at the end of `weekly_records.csv`.
 Leave blank whatever they did not record. The app picks it up on refresh.
 
+To update the online app too, run `python scripts/publish_farm.py`, check
+`data/public/`, then commit and push.
+
 Rules:
 
 1. The farmer has agreed to the records being used for this research.

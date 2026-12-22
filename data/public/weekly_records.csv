@@ -1,0 +1,4 @@
+flock_id,week,avg_weight_kg,min_weight_kg,max_weight_kg,deaths,cum_feed_bags,feed_kg
+GK_FARM_F1,1,,,,5,,
+GK_FARM_F1,2,0.484,0.29,0.589,4,,
+GK_FARM_F1,3,0.926,0.466,1.24,,7,

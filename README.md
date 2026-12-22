@@ -5,7 +5,7 @@ metrics, a breed-standard benchmark, a sale-weight forecast with an uncertainty
 interval, and explainable early warnings.**
 
 [![CI](https://github.com/DCOVENANT001/FlockSense/actions/workflows/ci.yml/badge.svg)](https://github.com/DCOVENANT001/FlockSense/actions/workflows/ci.yml)
-**Live app:** _link to be added after deployment to Streamlit Community Cloud_
+**Live app:** [flocksense.streamlit.app](https://flocksense.streamlit.app) (it sleeps when nobody visits; one click wakes it)
 
 > ⚠️ **Status (December 2026).** All results below come from **synthetic** flocks,
 > and the breed standards are **placeholders** until the official tables are
@@ -83,10 +83,12 @@ is rejected.
 |---|---|---|
 | Synthetic flocks (40) | Generated, seeded, labelled `synthetic` everywhere | `data/synthetic/` (committed) |
 | Breed standards | **PLACEHOLDER** values pending official Aviagen Ross 308 and Cobb-Vantress Cobb 500 tables | `data/breed_standards/` |
-| Real flock | GK's Farm, Nigeria (one flock, still growing) | `data/real/` (**gitignored**, never committed) |
+| Real flock | GK's Farm, Nigeria (one flock, still growing) | Raw records in `data/real/` (**gitignored**); agreed numbers in `data/public/` (committed) |
 
-Real records never enter git; CI fails if any file under `data/real/` other
-than its README is tracked. A farm is named only if it agreed to be; otherwise
+Raw records never enter git; CI fails if any file under `data/real/` other
+than its README is tracked. With the farmer's agreement, `scripts/publish_farm.py`
+copies the numbers the dashboard shows, and nothing else (no record-book notes), to
+`data/public/`, which is what the online app reads. A farm is named only if it agreed to be; otherwise
 it gets a code.
 
 ### 4.3 Gaps and missingness

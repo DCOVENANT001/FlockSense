@@ -363,14 +363,28 @@ selling day, because that is the question FlockSense exists to answer."
 
 ---
 
+## 2026-12-22: Step 15, online, with a real farm
+
+- Live at https://flocksense.streamlit.app (Streamlit Community Cloud).
+- GK's Farm's numbers are public, **with the farmer's agreement as reported by the
+  owner**, so the online app opens on a real flock instead of practice data.
+- **Published by allow-list** (`flocksense/publish.py`): named flocks and named columns
+  only. Notes are never copied, because free text can hold anything. A test checks the
+  committed files hold nothing else.
+- This computer still reads the private records first.
+
+**Interview line:** "Raw farm records never leave my machine. A script publishes only
+the numbers the farmer agreed to, and a test fails if anything else gets in."
+
+---
+
 ## Open items (need the owner)
 
 1. Official breed-standard tables (Ross 308, Cobb 500), transcribed into
    `data/breed_standards/`, then regenerate the synthetic data, backtest and notebook.
 2. GK's Farm: confirm placement date, breed, bag size and week 3 deaths; keep the
    farmer's written agreement to use the records and show the farm's name.
-3. Create the GitHub repo, push, and deploy on Streamlit Community Cloud
-   (owner's accounts); add the live link to the README.
+3. Done: GitHub repo and live app.
 4. README "Owner to add/confirm" items in §2.
 5. Decide whether to improve early-week Gompertz (prior from the breed standard,
    residual-calibrated intervals). Listed in Future work.
