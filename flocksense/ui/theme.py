@@ -22,13 +22,15 @@ header[data-testid="stHeader"] {{ display: none; }}
   font-size: 20px; color: {p.INK}; }}
 .fs-top b {{ font-weight: 700; }}
 .fs-top span {{ color: {p.MUTED}; font-size: 17px; }}
-.fs-hero {{ position: relative; height: 346px; border-radius: 30px; overflow: hidden;
+.fs-sub {{ margin: 0; padding: 0 4px; font-size: 15px; line-height: 1.4; color: {p.MUTED}; }}
+.fs-hero {{ position: relative; height: 372px; border-radius: 30px; overflow: hidden;
   padding: 22px 22px; box-sizing: border-box; color: #FFFFFF;
   background: linear-gradient({p.PASTURE} calc(100% - 62px), {p.GOOD} calc(100% - 62px)); }}
 .fs-hero p {{ margin: 0; font-size: 18px; line-height: 1.3; }}
 .fs-hero h1 {{ margin: 2px 0 4px; padding: 0; color: #FFFFFF; font-size: 68px; line-height: 1;
   font-weight: 800; letter-spacing: -0.04em; }}
 .fs-hero .fs-up {{ color: {p.WEIGHT}; font-weight: 700; font-size: 19px; }}
+.fs-hero .fs-target {{ margin-top: 4px; font-size: 16px; }}
 .fs-line {{ position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex;
   align-items: flex-end; gap: 5px; text-align: center; }}
 .fs-line div {{ flex: 1 1 0; min-width: 0; }}
@@ -60,6 +62,8 @@ header[data-testid="stHeader"] {{ display: none; }}
   .fs-hero p {{ font-size: 21px; }}
   .fs-hero h1 {{ font-size: 88px; }}
   .fs-hero .fs-up {{ font-size: 23px; }}
+  .fs-hero .fs-target {{ font-size: 19px; }}
+  .fs-sub {{ font-size: 17px; }}
   .fs-line {{ left: 28px; right: 28px; gap: 12px; }}
   .fs-line b, .fs-line span {{ font-size: 16px; }}
   .fs-line em {{ display: inline; }}
@@ -122,6 +126,12 @@ header[data-testid="stHeader"] {{ display: none; }}
 .fs-bar {{ display: grid; grid-template-columns: 1fr auto; font-size: 17px; margin-top: 10px; }}
 .fs-bar i {{ grid-column: 1 / -1; height: 26px; border-radius: 9px; margin-top: 5px; }}
 
+.fs-foot {{ margin-top: 28px; padding: 18px 4px 0; border-top: 1px solid {p.HAIRLINE};
+  font-size: 15px; line-height: 1.45; color: {p.MUTED}; }}
+.fs-foot p {{ margin: 0 0 6px; }}
+.fs-foot b {{ color: {p.INK}; font-weight: 600; margin-right: 14px; }}
+.fs-foot a {{ display: inline-block; padding: 8px 14px 8px 0; color: {p.GOOD}; font-weight: 700; }}
+
 /* A tappable block: an invisible full-size button laid over it. */
 [class*="st-key-card_"] {{ position: relative; }}
 [class*="st-key-tap_"] {{ position: absolute; inset: 0; z-index: 2; }}
@@ -143,15 +153,16 @@ header[data-testid="stHeader"] {{ display: none; }}
 [data-testid="stExpanderDetails"] {{ border: 0 !important; }}
 
 /* Whose birds: a narrow column, with soft grey only on what you can touch. */
-.st-key-flock_panel {{ max-width: 560px; margin: 28px auto 0; }}
-.block-container .st-key-flock_panel {{ gap: 20px; }}
-.st-key-flock_panel [data-testid="stExpander"] summary,
-.st-key-flock_panel [data-testid="stExpanderDetails"] {{ padding-left: 0; padding-right: 0; }}
-.st-key-flock_panel [data-testid="stWidgetLabel"] p {{ font-size: 17px; font-weight: 600; }}
-.st-key-flock_panel [data-testid="stSelectbox"] [role="group"],
+.st-key-flock_panel {{ max-width: 560px; margin: 0 0 8px; }}
+.st-key-expert_panel {{ max-width: 560px; margin-top: 20px; }}
+.block-container .st-key-flock_panel {{ gap: 16px; }}
+.st-key-expert_panel [data-testid="stExpander"] summary,
+.st-key-expert_panel [data-testid="stExpanderDetails"] {{ padding-left: 0; padding-right: 0; }}
+[class*="_panel"] [data-testid="stWidgetLabel"] p {{ font-size: 17px; font-weight: 600; }}
+[class*="_panel"] [data-testid="stSelectbox"] [role="group"],
 [data-testid="stDownloadButton"] button {{ min-height: 50px; border: 0;
   border-radius: 14px; background: {p.TOUCH}; }}
-.st-key-flock_panel [data-testid="stSelectbox"] input {{ font-size: 17px; }}
+[class*="_panel"] [data-testid="stSelectbox"] input {{ font-size: 17px; }}
 .st-key-flock_panel [data-testid="stTextInputRootElement"],
 .st-key-flock_panel [data-testid="stNumberInputContainer"],
 .st-key-flock_panel [data-testid="stDateInputField"],
@@ -200,6 +211,6 @@ def apply() -> None:
     st.html(_CSS)
 
 
-def hide_flock_panel() -> None:
-    """Inside pages keep the panel (Streamlit needs it drawn) but do not show it."""
-    st.html("<style>.st-key-flock_panel { display: none; }</style>")
+def hide_choices() -> None:
+    """Inside pages keep the choices (Streamlit needs them drawn) but do not show them."""
+    st.html("<style>.st-key-flock_panel, .st-key-expert_panel { display: none; }</style>")

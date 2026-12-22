@@ -1,10 +1,10 @@
 age_days,body_weight_kg,cum_feed_kg_per_bird,source,source_year
-0,0.04,0.0,PLACEHOLDER - not official values; replace with Aviagen Ross 308 Broiler Performance Objectives,
-7,0.1387,0.1168,PLACEHOLDER - not official values; replace with Aviagen Ross 308 Broiler Performance Objectives,
-14,0.3549,0.3992,PLACEHOLDER - not official values; replace with Aviagen Ross 308 Broiler Performance Objectives,
-21,0.7219,0.9219,PLACEHOLDER - not official values; replace with Aviagen Ross 308 Broiler Performance Objectives,
-28,1.2347,1.7156,PLACEHOLDER - not official values; replace with Aviagen Ross 308 Broiler Performance Objectives,
-35,1.8524,2.7548,PLACEHOLDER - not official values; replace with Aviagen Ross 308 Broiler Performance Objectives,
-42,2.5169,3.973,PLACEHOLDER - not official values; replace with Aviagen Ross 308 Broiler Performance Objectives,
-49,3.1732,5.2888,PLACEHOLDER - not official values; replace with Aviagen Ross 308 Broiler Performance Objectives,
-56,3.7805,6.6282,PLACEHOLDER - not official values; replace with Aviagen Ross 308 Broiler Performance Objectives,
+0,0.044,0.000,"Aviagen, Ross 308/308 FF Broiler Performance Objectives 2022, As-Hatched Performance (metric), p. 3",2022
+7,0.213,0.166,"Aviagen, Ross 308/308 FF Broiler Performance Objectives 2022, As-Hatched Performance (metric), p. 3",2022
+14,0.533,0.535,"Aviagen, Ross 308/308 FF Broiler Performance Objectives 2022, As-Hatched Performance (metric), p. 3",2022
+21,1.012,1.155,"Aviagen, Ross 308/308 FF Broiler Performance Objectives 2022, As-Hatched Performance (metric), p. 3",2022
+28,1.616,2.051,"Aviagen, Ross 308/308 FF Broiler Performance Objectives 2022, As-Hatched Performance (metric), p. 3",2022
+35,2.296,3.211,"Aviagen, Ross 308/308 FF Broiler Performance Objectives 2022, As-Hatched Performance (metric), p. 3",2022
+42,2.998,4.586,"Aviagen, Ross 308/308 FF Broiler Performance Objectives 2022, As-Hatched Performance (metric), p. 3",2022
+49,3.681,6.115,"Aviagen, Ross 308/308 FF Broiler Performance Objectives 2022, As-Hatched Performance (metric), p. 3",2022
+56,4.318,7.733,"Aviagen, Ross 308/308 FF Broiler Performance Objectives 2022, As-Hatched Performance (metric), p. 3",2022

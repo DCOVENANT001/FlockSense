@@ -18,10 +18,17 @@ def _selling_day(a: FlockAnalysis) -> str:
         return h.section(
             "On selling day",
             '<p class="fs-say">Need more weeks of data</p>',
-            h.para("It is too early to say. Weigh them again next week."),
+            h.para(words.weigh_ins_needed(a)),
         )
     days = words.days_to_sale(a)
     when = f"in {words.days_word(days)}" if days else "today"
+    if p.rough:
+        return h.section(
+            "On selling day",
+            f'<p class="fs-say fs-num">About {p.point_kg:.1f} kg</p>',
+            h.para(f"That is {when}. It could be {words.rough_range(p)}."),
+            h.para(words.ROUGH_ESTIMATE),
+        )
     return h.section(
         "On selling day",
         f'<p class="fs-say fs-num">About {p.point_kg:.2f} kg</p>',
@@ -32,7 +39,7 @@ def _selling_day(a: FlockAnalysis) -> str:
 def _workings(a: FlockAnalysis) -> list[str]:
     lines = [
         f"Week {int(r.week)}: {r.avg_weight_kg:.2f} kg, "
-        f"{r.pct_of_standard:.0f}% of the normal line."
+        f"{r.pct_of_standard:.0f}% of the breed target."
         for r in a.metrics[a.metrics["pct_of_standard"].notna()].itertuples()
     ]
     lines += [
@@ -44,7 +51,8 @@ def _workings(a: FlockAnalysis) -> list[str]:
     if p is None:
         return [*lines, a.no_forecast_reason or ""]
     lines.append(words.method_in_words(a))
-    lines.append(f"Method: {METHOD_LABELS[p.method]}. The range is a 90% prediction interval.")
+    range_note = "" if p.rough else "The range is a 90% prediction interval."
+    lines.append(f"Method: {METHOD_LABELS[p.method]}. {range_note}")
     if p.used_fallback:
         lines.append(f"{METHOD_LABELS[p.requested_method]} was not used: {p.fallback_reason}")
     return [*lines, *p.notes]
@@ -72,6 +80,6 @@ def render(a: FlockAnalysis) -> None:
         else "Ask the seller which breed they are.",
     )
     st.html(parts)
-    curve = h.image(svg.weight_chart(a), "Weight by age as a curve, next to normal")
+    curve = h.image(svg.weight_chart(a), "Weight by age as a curve, next to the breed target")
     curve += h.curve_key(forecast=a.prediction is not None)
     how_we_know(a, *_workings(a), graph=h.section("The growth curve", curve))

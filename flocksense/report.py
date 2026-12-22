@@ -96,9 +96,10 @@ def _forecast_lines(analysis: FlockAnalysis) -> dict[str, str]:
         return {
             "Predicted sale weight": f"Need more weeks of data. {analysis.no_forecast_reason or ''}"
         }
+    kind = "rough range" if p.rough else "90% interval"
     return {
         "Predicted sale weight": (
-            f"{p.point_kg:.2f} kg (90% interval {p.lo_kg:.2f} to {p.hi_kg:.2f}) "
+            f"{p.point_kg:.2f} kg ({kind} {p.lo_kg:.2f} to {p.hi_kg:.2f}) "
             f"at {p.target_age_days} days, from records up to week {p.cutoff_week}"
         ),
         "Forecast method": METHOD_LABELS[p.method]

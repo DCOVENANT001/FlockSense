@@ -378,10 +378,32 @@ the numbers the farmer agreed to, and a test fails if anything else gets in."
 
 ---
 
+## 2026-12-22: Step 16, official breed charts and a selling weight
+
+- **Official targets replace the stand-ins** (Ross 308 and Cobb 500, both 2022; the owner
+  approved using them). The stand-ins were far too low, so the live app had been showing a
+  flock as bigger than "normal" when it was below target. The word is now "breed target",
+  because the charts show what good management can reach, not an average.
+- **Synthetic data, backtest and notebook rebuilt** on the new curves. Same conclusion,
+  stronger: scaling beats Gompertz, whose interval covers fewer than half the flocks.
+- **Rough estimate for an unknown breed**: scale the mean of the two breeds from two
+  weigh-ins, with a fixed ±20% range. Rejected: counting the chick weight as a third
+  Gompertz point. The curve already starts there, so two weigh-ins fit it exactly and
+  leave nothing to judge the error with.
+- **The chosen method is now always used.** Before, "For experts" was ignored when the
+  breed was unknown.
+- Home: gap to target in the main panel, "Whose birds?" at the top, a subtitle, deaths by
+  week, and a footer with who built it and the method. "Type in" starts at 100 chicks and
+  keeps a week that has only a weight.
+
+**Interview line:** "With two weigh-ins I don't pretend to fit a growth curve. I scale the
+official breed targets, show a wide range, and say it is rough."
+
+---
+
 ## Open items (need the owner)
 
-1. Official breed-standard tables (Ross 308, Cobb 500), transcribed into
-   `data/breed_standards/`, then regenerate the synthetic data, backtest and notebook.
+1. Done: official breed-standard tables.
 2. GK's Farm: confirm placement date, breed, bag size and week 3 deaths; keep the
    farmer's written agreement to use the records and show the farm's name.
 3. Done: GitHub repo and live app.

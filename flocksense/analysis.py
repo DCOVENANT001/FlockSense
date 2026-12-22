@@ -15,7 +15,13 @@ from flocksense.config import Settings, get_settings
 from flocksense.dataset import FlockData
 from flocksense.estimates import FeedEstimate, WeightSpread, feed_estimate, weight_spreads
 from flocksense.metrics import flock_metrics, latest_summary
-from flocksense.predict import Method, Prediction, ResidualCalibration, predict_sale_weight
+from flocksense.predict import (
+    Method,
+    Prediction,
+    PredictionUnavailable,
+    ResidualCalibration,
+    predict_sale_weight,
+)
 from flocksense.schemas import Breed
 from flocksense.standards import BreedStandard, get_standard, pct_of_standard
 
@@ -51,18 +57,11 @@ class FlockAnalysis:
 def _forecast(
     flock: FlockData, cutoff_week: int, method: Method, **kwargs
 ) -> tuple[Prediction | None, str | None]:
-    """The forecast, or ``None`` and the reason.
-
-    Scaling a breed's curve makes no sense when the breed is unknown, so such a
-    flock is forecast only from a growth curve fitted to its own weighings. If
-    that is not possible yet, no forecast is made instead of a weak one.
-    """
-    if flock.breed is not Breed.UNKNOWN:
+    """The forecast, or ``None`` and the reason it cannot be made yet."""
+    try:
         return predict_sale_weight(flock, cutoff_week, method, **kwargs), None
-    prediction = predict_sale_weight(flock, cutoff_week, Method.GOMPERTZ, **kwargs)
-    if prediction.used_fallback:
-        return None, prediction.fallback_reason
-    return prediction, None
+    except PredictionUnavailable as reason:
+        return None, str(reason)
 
 
 def analyse_flock(

@@ -102,7 +102,7 @@ def manual_dataset() -> Dataset | None:
     with st.form("manual_entry", border=False):
         farm_name = st.text_input("Farm name", placeholder="My farm")
         left, right = st.columns(2)  # one pair of columns per row keeps the boxes level
-        chicks = left.number_input("How many chicks", min_value=1, value=500, step=1)
+        chicks = left.number_input("How many chicks", min_value=1, value=100, step=1)
         breed = right.selectbox("Breed", list(_BREED_NAMES), format_func=_BREED_NAMES.get)
         left, right = st.columns(2)
         start = left.date_input("Day the chicks came", value=date.today(), format="DD/MM/YYYY")
@@ -142,11 +142,11 @@ def manual_dataset() -> Dataset | None:
         # Keep the last good entry so tapping around the app does not lose it.
         return st.session_state.get(_MANUAL_RESULT)
 
-    weekly = weekly.dropna(subset=["feed_kg", "deaths"], how="all").assign(
+    weekly = weekly.dropna(subset=["avg_weight_kg", "feed_kg", "deaths"], how="all").assign(
         flock_id=_MANUAL_FLOCK_ID
     )
     if weekly.empty:
-        st.error("Fill in feed and deaths for at least one week.")
+        st.error("Fill in at least one week.")
         return None
     flocks = pd.DataFrame(
         [

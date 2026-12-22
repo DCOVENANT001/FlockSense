@@ -28,8 +28,6 @@ them about any line of it.
 
 ## Open items that need the owner
 
-- Official breed-standard values (Aviagen Ross 308, Cobb-Vantress Cobb 500) to
-  replace the placeholder CSVs in `data/breed_standards/`.
 - GK's Farm (`GK_FARM_F1`, in `data/real/`): confirm placement date, breed, feed bag
   size and week 3 deaths; add each new week as one line in `weekly_records.csv`,
   then run `python scripts/publish_farm.py` so the online app gets it.

@@ -15,14 +15,18 @@ import pandas as pd
 from flocksense.alerts import AlertType, Severity
 from flocksense.analysis import FlockAnalysis
 from flocksense.config import get_settings
-from flocksense.predict import Method
+from flocksense.predict import Method, Prediction
 from flocksense.schemas import DAYS_PER_WEEK
 
 NOT_RECORDED = "not recorded"
 REFERENCE_ONLY = "Reference only, breed not confirmed"
+ROUGH_ESTIMATE = "Rough estimate. Gets better with each weigh-in."
+TAGLINE = "FlockSense · tracks and predicts broiler growth for small farms."
 
-# Within this many % of normal, a size or feed figure reads as "about normal".
-_ABOUT_NORMAL_PCT = 2
+_MAX_WEEKS_NAMED = 3  # more than this and the birds tile gives only the total
+
+# Within this many % of the breed target, a size or feed figure reads as "on target".
+_ON_TARGET_PCT = 2
 
 
 class View(StrEnum):
@@ -100,6 +104,16 @@ def farm_title(analysis: FlockAnalysis) -> str:
     return flock.farm_name or flock.flock_id
 
 
+def subtitle(analysis: FlockAnalysis) -> str:
+    """What this app is and whose numbers these are, for someone seeing it first."""
+    flock = analysis.flock
+    birds = f"{flock.chicks_placed:,} broilers"
+    if flock.is_synthetic:
+        return f"{TAGLINE} Practice data: {birds}, made up."
+    where = f", {flock.location}" if flock.location else ""
+    return f"{TAGLINE} Real data: {birds}{where}."
+
+
 def and_list(items: list[str]) -> str:
     """['a', 'b', 'c'] -> 'a, b and c'."""
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
@@ -125,7 +139,7 @@ def assumptions(analysis: FlockAnalysis) -> list[str]:
         )
     if not analysis.breed_confirmed:
         out.append(
-            "The breed is not confirmed. The “normal” line is the average of the breeds we have, "
+            "The breed is not confirmed. The target is the average of Ross 308 and Cobb 500, "
             "for reference only."
         )
     if analysis.weeks_without_deaths:
@@ -141,7 +155,7 @@ def assumptions(analysis: FlockAnalysis) -> list[str]:
             f"We assume each chick weighed about {estimate.chick_weight_kg * 1000:.0f} g on day 0."
         )
     if analysis.standard.is_placeholder:
-        out.append("The “normal” numbers are stand-ins until the official breed charts are added.")
+        out.append("The target numbers are stand-ins until the official breed charts are added.")
     if out:
         out.append(f"We assume selling day is day {flock.target_sale_age_days}.")
     return out
@@ -164,24 +178,29 @@ def latest_weighed(analysis: FlockAnalysis) -> pd.Series | None:
 
 
 def size_verdict(pct_of_standard: float) -> Verdict:
-    """How big the birds are compared with normal for their age."""
+    """How big the birds are compared with the breed target for their age."""
     growth = get_settings().alerts.growth
     diff = round(pct_of_standard - 100)
-    if diff >= _ABOUT_NORMAL_PCT:
+    if diff >= _ON_TARGET_PCT:
         return Verdict(f"{diff}% bigger", Tone.GOOD)
-    if diff > -_ABOUT_NORMAL_PCT:
-        return Verdict("About normal", Tone.GOOD)
+    if diff > -_ON_TARGET_PCT:
+        return Verdict("On target", Tone.GOOD)
     phrase = f"{-diff}% smaller"
     if pct_of_standard < growth.pct_of_standard_threshold:
         return Verdict(phrase, Tone.BAD)
     return Verdict(phrase, Tone.WATCH)
 
 
-def compared_with_normal(analysis: FlockAnalysis, pct_of_standard: float) -> str:
-    if not analysis.breed_confirmed:
-        return f"{REFERENCE_ONLY}."
-    phrase = size_verdict(pct_of_standard).phrase
-    return f"{phrase} {'size' if phrase == 'About normal' else 'than normal'} for their age."
+def compared_with_target(analysis: FlockAnalysis) -> str:
+    """'13% smaller than the breed target.' for the latest weigh-in, or ''."""
+    row = latest_weighed(analysis)
+    if row is None:
+        return ""
+    phrase = size_verdict(row["pct_of_standard"]).phrase
+    line = (
+        "On target for their age." if phrase == "On target" else f"{phrase} than the breed target."
+    )
+    return line if analysis.breed_confirmed else f"{line} Breed not confirmed."
 
 
 def expected_fcr(analysis: FlockAnalysis, age_days: float) -> float | None:
@@ -192,19 +211,19 @@ def expected_fcr(analysis: FlockAnalysis, age_days: float) -> float | None:
 
 
 def feed_verdict(fcr: float, normal_fcr: float) -> Verdict:
-    """Feed needed per kg of growth, compared with normal (lower is better)."""
+    """Feed needed per kg of growth, compared with the breed target (lower is better)."""
     ratio = fcr / normal_fcr
-    if ratio <= 1 + _ABOUT_NORMAL_PCT / 100:
+    if ratio <= 1 + _ON_TARGET_PCT / 100:
         return Verdict("Your birds use feed well.", Tone.GOOD)
     if ratio <= get_settings().alerts.feed_efficiency.fcr_ratio_threshold:
-        return Verdict("Your birds use a little more feed than normal.", Tone.WATCH)
+        return Verdict("Your birds use a little more feed than the target.", Tone.WATCH)
     return Verdict("Your birds use too much feed.", Tone.BAD)
 
 
 def warning(analysis: FlockAnalysis) -> Problem | None:
     """The worst problem in the latest week, or None when there is nothing to act on.
 
-    Growth and feed are only judged against "normal" when the breed is known.
+    Growth and feed are only judged against the target when the breed is known.
     """
     recent = [
         a
@@ -247,17 +266,38 @@ def sale_tile(analysis: FlockAnalysis) -> tuple[str, str]:
     days, p = days_to_sale(analysis), analysis.prediction
     if days == 0:
         return "Today", "They have reached selling age."
+    if p and p.rough:
+        return f"{p.point_kg:.1f} kg", f"in {days_word(days)}. Rough: {rough_range(p)}."
     if p:
         return kg(p.point_kg), f"each, in {days_word(days)}"
-    return days_word(days), "to go. Weigh again to see the weight."
+    return days_word(days), f"to go. {weigh_ins_needed(analysis)}"
+
+
+def rough_range(p: Prediction) -> str:
+    return f"{p.lo_kg:.1f} to {p.hi_kg:.1f} kg"
+
+
+def weigh_ins_needed(analysis: FlockAnalysis) -> str:
+    """What it takes to get a selling weight, when there is none yet."""
+    needed = get_settings().prediction.curve_scaling.rough_min_weighed_points
+    missing = needed - int(analysis.metrics["avg_weight_kg"].notna().sum())
+    if missing <= 0:  # enough weigh-ins, so something else is in the way
+        return "No selling weight for this selling age."
+    return f"{missing} more weigh-in{'' if missing == 1 else 's'} to see the weight."
 
 
 def birds_tile(analysis: FlockAnalysis) -> tuple[str, str]:
-    note = f"of {analysis.flock.chicks_placed:,}"
+    """(alive, note). The note names the weeks birds died in while they are few."""
+    alive = analysis.summary["birds_alive"]
+    note = f"{analysis.flock.chicks_placed - alive:,} died"
+    recorded = analysis.metrics.dropna(subset=["deaths"])
+    weeks = [f"{int(r.deaths):,} in week {r.week}" for r in recorded.itertuples() if r.deaths]
+    if 1 < len(weeks) <= _MAX_WEEKS_NAMED:
+        note += f": {and_list(weeks)}"
     if analysis.weeks_without_deaths:
-        weeks = and_list([str(w) for w in analysis.weeks_without_deaths])
-        note += f" at most. Week {weeks} not counted."
-    return f"{analysis.summary['birds_alive']:,}", note
+        missing = and_list([str(w) for w in analysis.weeks_without_deaths])
+        note += f". Week {missing} {NOT_RECORDED} yet"
+    return f"{alive:,}", f"{note}."
 
 
 def feed_tile(analysis: FlockAnalysis) -> tuple[str, str]:
@@ -348,7 +388,7 @@ def method_in_words(analysis: FlockAnalysis) -> str:
             f"and followed it to day {p.target_age_days}."
         )
     return (
-        f"You weighed your birds {times}. We compared each weigh-in with normal for that age, "
-        f"giving the most weight to the latest one, and assume they keep growing that way until "
-        f"day {p.target_age_days}."
+        f"You weighed your birds {times}. We compared each weigh-in with the breed target for "
+        f"that age, giving the most weight to the latest one, and assume they keep growing that "
+        f"way until day {p.target_age_days}."
     )

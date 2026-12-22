@@ -129,6 +129,12 @@ def test_the_online_app_opens_on_the_published_farm(monkeypatch):
     assert app.radio(key="source").value == data_sources.REAL
 
 
+def test_visitors_see_what_this_is_and_who_built_it(app):
+    page = _html(app)
+    assert "predicts broiler growth for small farms" in page
+    assert "Built by Covenant Ademola" in page and "linkedin.com/in/" in page
+
+
 def test_manual_entry_without_any_week_explains_instead_of_crashing(app):
     app.radio(key="source").set_value(data_sources.MANUAL).run()
     next(b for b in app.button if b.label == "Show my birds").click().run()

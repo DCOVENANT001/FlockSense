@@ -74,6 +74,8 @@ class CurveScalingConfig(_Strict):
     recency_half_life_weeks: float = Field(gt=0)
     min_residuals_for_empirical_interval: int = Field(ge=1)
     fallback_relative_half_width: float = Field(gt=0, lt=1)
+    rough_relative_half_width: float = Field(gt=0, lt=1)
+    rough_min_weighed_points: int = Field(ge=1)
 
 
 class GompertzConfig(_Strict):

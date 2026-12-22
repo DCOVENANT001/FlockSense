@@ -14,7 +14,7 @@ from flocksense.ui.words import View
 
 
 def render(a: FlockAnalysis) -> None:
-    st.html(h.top_bar(words.farm_title(a), a.summary["week"]))
+    st.html(h.top_bar(words.farm_title(a), a.summary["week"], words.subtitle(a)))
     warning = words.warning(a)
     if warning:
         tap_card("warning", h.warning(warning), warning.view, warning.title)
@@ -23,8 +23,9 @@ def render(a: FlockAnalysis) -> None:
     main, side = st.columns([1.75, 1], gap="small")
     with main:
         lead, value, change = words.growth(a)
-        panel = h.hero(lead, value, change, lineup.build(a))
-        tap_card("weight", panel, View.WEIGHT, f"{lead} {value}. {change}")
+        target = words.compared_with_target(a)
+        panel = h.hero(lead, value, change, target, lineup.build(a))
+        tap_card("weight", panel, View.WEIGHT, f"{lead} {value}. {change}. {target}")
     with side:
         _tile("sale", View.WEIGHT, art.CALENDAR, "Selling day", words.sale_tile(a), palette.WEIGHT)
         _tile("birds", View.BIRDS, art.HEN, "Birds alive", words.birds_tile(a), palette.BIRDS)

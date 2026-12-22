@@ -23,11 +23,26 @@ def image(svg_markup: str, alt: str = "", cls: str = "fs-chart", style: str = ""
     )
 
 
-def top_bar(name: str, week: int) -> str:
-    return f'<div class="fs-top"><b>{esc(name)}</b><span>Week {week}</span></div>'
+def top_bar(name: str, week: int, subtitle: str) -> str:
+    return (
+        f'<div class="fs-top"><b>{esc(name)}</b><span>Week {week}</span></div>'
+        f'<p class="fs-sub">{esc(subtitle)}</p>'
+    )
 
 
-def hero(lead: str, value: str, change: str, steps: list[Step]) -> str:
+def footer(built_by: str, method: str, links: dict[str, str]) -> str:
+    """Who made this and how it works. ``links`` maps a name to its web address."""
+    anchors = "".join(
+        f'<a href="{esc(url)}" target="_blank" rel="noopener">{esc(name)}</a>'
+        for name, url in links.items()
+    )
+    return (
+        f'<footer class="fs-foot"><p><b>{esc(built_by)}</b>{anchors}</p>'
+        f"<p>{esc(method)}</p></footer>"
+    )
+
+
+def hero(lead: str, value: str, change: str, target: str, steps: list[Step]) -> str:
     """The main panel: today's weight above the flock's life, chick to selling day."""
     birds = ""
     for step in steps:
@@ -39,7 +54,7 @@ def hero(lead: str, value: str, change: str, steps: list[Step]) -> str:
         )
     return (
         f'<div class="fs-hero"><p>{esc(lead)}</p><h1 class="fs-num">{esc(value)}</h1>'
-        f'<p class="fs-up">{esc(change)}</p>'
+        f'<p class="fs-up">{esc(change)}</p><p class="fs-target">{esc(target)}</p>'
         f'<div class="fs-line fs-num">{birds}</div></div>'
     )
 
@@ -104,7 +119,7 @@ def todo(*items: str) -> str:
 
 
 def growth_bars(steps: list[Step]) -> str:
-    """One bar per week: the birds in front, normal for that age in grey behind.
+    """One bar per week: the birds in front, the breed target in grey behind.
 
     Taller than the grey is ahead, shorter is behind; no axis to read.
     """
@@ -127,7 +142,7 @@ def growth_bars(steps: list[Step]) -> str:
         mine.append(("expected", "Expected"))
     key = "".join(
         f'<span><i class="{cls}"></i>{name}</span>'
-        for cls, name in [*mine, ("normal", "Normal for that age")]
+        for cls, name in [*mine, ("normal", "Breed target for that age")]
     )
     said = ", ".join(f"{s.label}: {s.weight} kg" for s in steps if s.kg)
     return (
@@ -141,7 +156,7 @@ def curve_key(forecast: bool) -> str:
     items = [(f"border-top:4px solid {palette.GOOD}", "Your birds")]
     if forecast:
         items.append((f"border-top:4px solid {palette.FORECAST}", "Next weeks"))
-    items.append((f"border-top:3px dashed {palette.GUIDE}", "Normal"))
+    items.append((f"border-top:3px dashed {palette.GUIDE}", "Breed target"))
     spans = "".join(f'<span><i style="{style}"></i>{name}</span>' for style, name in items)
     return f'<div class="fs-key">{spans}</div>'
 

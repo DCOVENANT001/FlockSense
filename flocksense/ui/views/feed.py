@@ -16,7 +16,7 @@ def _to_grow_one_kg(yours: float, normal: float | None, note: str) -> str:
     longest = max(yours, normal or 0)
     bars = h.bar("Your birds", yours, longest, palette.GOOD)
     if normal is not None:
-        bars += h.bar("Normal", normal, longest, palette.BAR)
+        bars += h.bar("Target", normal, longest, palette.BAR)
     return h.section("Feed to grow 1 kg of bird", bars, h.para(note))
 
 

@@ -1,10 +1,10 @@
 age_days,body_weight_kg,cum_feed_kg_per_bird,source,source_year
-0,0.04,0.0,PLACEHOLDER - not official values; replace with Cobb-Vantress Cobb 500 Broiler Performance & Nutrition Supplement,
-7,0.1387,0.1168,PLACEHOLDER - not official values; replace with Cobb-Vantress Cobb 500 Broiler Performance & Nutrition Supplement,
-14,0.3549,0.3992,PLACEHOLDER - not official values; replace with Cobb-Vantress Cobb 500 Broiler Performance & Nutrition Supplement,
-21,0.7219,0.9219,PLACEHOLDER - not official values; replace with Cobb-Vantress Cobb 500 Broiler Performance & Nutrition Supplement,
-28,1.2347,1.7156,PLACEHOLDER - not official values; replace with Cobb-Vantress Cobb 500 Broiler Performance & Nutrition Supplement,
-35,1.8524,2.7548,PLACEHOLDER - not official values; replace with Cobb-Vantress Cobb 500 Broiler Performance & Nutrition Supplement,
-42,2.5169,3.973,PLACEHOLDER - not official values; replace with Cobb-Vantress Cobb 500 Broiler Performance & Nutrition Supplement,
-49,3.1732,5.2888,PLACEHOLDER - not official values; replace with Cobb-Vantress Cobb 500 Broiler Performance & Nutrition Supplement,
-56,3.7805,6.6282,PLACEHOLDER - not official values; replace with Cobb-Vantress Cobb 500 Broiler Performance & Nutrition Supplement,
+0,0.042,0.000,"Cobb-Vantress, Cobb500 Broiler Performance & Nutrition Supplement (2022), Metric As Hatched, p. 2",2022
+7,0.202,0.180,"Cobb-Vantress, Cobb500 Broiler Performance & Nutrition Supplement (2022), Metric As Hatched, p. 2",2022
+14,0.570,0.588,"Cobb-Vantress, Cobb500 Broiler Performance & Nutrition Supplement (2022), Metric As Hatched, p. 2",2022
+21,1.116,1.320,"Cobb-Vantress, Cobb500 Broiler Performance & Nutrition Supplement (2022), Metric As Hatched, p. 2",2022
+28,1.783,2.359,"Cobb-Vantress, Cobb500 Broiler Performance & Nutrition Supplement (2022), Metric As Hatched, p. 2",2022
+35,2.521,3.635,"Cobb-Vantress, Cobb500 Broiler Performance & Nutrition Supplement (2022), Metric As Hatched, p. 2",2022
+42,3.278,5.100,"Cobb-Vantress, Cobb500 Broiler Performance & Nutrition Supplement (2022), Metric As Hatched, p. 2",2022
+49,4.001,6.749,"Cobb-Vantress, Cobb500 Broiler Performance & Nutrition Supplement (2022), Metric As Hatched, p. 2",2022
+56,4.641,8.549,"Cobb-Vantress, Cobb500 Broiler Performance & Nutrition Supplement (2022), Metric As Hatched, p. 2",2022

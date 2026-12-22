@@ -25,7 +25,7 @@ defaults:
 # every number that uses them. Replace them when the farmer confirms.
 assumptions:
   feed_bag_kg: 25.0          # ASSUMED size of one feed bag
-  chick_weight_kg: 0.040     # ASSUMED weight of a day-old chick (about 40 g)
+  chick_weight_kg: 0.042     # ASSUMED weight of a day-old chick (Cobb chart: 42 g, Ross: 44 g)
 
 alerts:
   mortality:
@@ -58,6 +58,10 @@ prediction:
     # With fewer backtest residuals than this, use the fixed fallback interval.
     min_residuals_for_empirical_interval: 20
     fallback_relative_half_width: 0.10   # +/- 10 %
+    # Breed not known: the forecast is a rough estimate from the average of the
+    # breeds, with this fixed range, and needs this many weigh-ins.
+    rough_relative_half_width: 0.20      # +/- 20 %
+    rough_min_weighed_points: 2
   gompertz:
     min_weighed_points: 3
     monte_carlo_draws: 2000

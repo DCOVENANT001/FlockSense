@@ -7,10 +7,8 @@ interval, and explainable early warnings.**
 [![CI](https://github.com/DCOVENANT001/FlockSense/actions/workflows/ci.yml/badge.svg)](https://github.com/DCOVENANT001/FlockSense/actions/workflows/ci.yml)
 **Live app:** [flocksense.streamlit.app](https://flocksense.streamlit.app) (it sleeps when nobody visits; one click wakes it)
 
-> ⚠️ **Status (December 2026).** All results below come from **synthetic** flocks,
-> and the breed standards are **placeholders** until the official tables are
-> transcribed. They check that the pipeline works; they are not evidence about
-> real farms. The first real flock is still growing (§7.2).
+> ⚠️ **Status (December 2026).** All results below come from **synthetic** flocks.
+> They check that the pipeline works; they are not evidence about real farms. The first real flock is still growing (§7.2).
 
 ---
 
@@ -82,7 +80,7 @@ is rejected.
 | Data | Status | Location |
 |---|---|---|
 | Synthetic flocks (40) | Generated, seeded, labelled `synthetic` everywhere | `data/synthetic/` (committed) |
-| Breed standards | **PLACEHOLDER** values pending official Aviagen Ross 308 and Cobb-Vantress Cobb 500 tables | `data/breed_standards/` |
+| Breed standards | Official as-hatched targets: Aviagen *Ross 308/308 FF Broiler Performance Objectives* (2022) and Cobb-Vantress *Cobb500 Broiler Performance & Nutrition Supplement* (2022) | `data/breed_standards/` |
 | Real flock | GK's Farm, Nigeria (one flock, still growing) | Raw records in `data/real/` (**gitignored**); agreed numbers in `data/public/` (committed) |
 
 Raw records never enter git; CI fails if any file under `data/real/` other
@@ -100,7 +98,7 @@ it gets a code.
 - **Feed counted in bags** is a running total and is never split into weeks. It
   gives an *estimated* cumulative FCR (`flocksense/estimates.py`):
   `bags × bag size ÷ (birds alive × average weight − chicks placed × chick weight)`.
-  Bag size (25 kg) and chick weight (40 g) are assumptions in `config.yaml`, shown
+  Bag size (25 kg) and chick weight (42 g) are assumptions in `config.yaml`, shown
   on screen. Estimates never raise alerts.
 - **Highest and lowest weights** give a spread (highest − lowest, also as % of the
   average). It is not a CV, which would need every bird's weight.
@@ -108,9 +106,10 @@ it gets a code.
   sampling and scale error.
 - Dead birds are not weighed (see §8).
 - Breed is sometimes unknown; those flocks are benchmarked against the mean of
-  the available standards, labelled "reference only". They get a sale forecast only
-  from a growth curve fitted to at least three of their own weighings; before that
-  the app says "need more weeks of data".
+  the two standards, labelled "reference only". From two weighings they get a
+  **rough** sale forecast by scaling that mean, with a wide fixed range (±20%, a
+  judgement in `config.yaml`, not a measured interval). Before that the app says how
+  many more weigh-ins it needs.
 
 ## 5. Methods
 
@@ -185,17 +184,17 @@ Thresholds live in `config.yaml`.
 
 Home answers the project's question at a glance: how big are my birds, are they
 growing, and what will they weigh on selling day. The main panel shows today's
-average weight and the gain since the last weighing above a line-up of the flock's
+average weight, the gain since the last weighing and the gap to the breed target above a line-up of the flock's
 life, one bird per week, drawn to scale by weight (`flocksense/ui/lineup.py`). Weeks
 to come are shadows; only recorded or forecast weights get a number. Three tiles
 follow: selling day, birds alive, feed eaten. They sit beside the panel on a laptop
 and under it on a phone, with no scrolling on either. A coloured strip appears only
 when the latest week has a problem to act on.
 
-Scrolling down shows one bar per week (the birds in front, normal for that age in grey
-behind, the expected selling weight last; the full growth curve is under "How we know"), the farmer's own records week by week with every gap named, buttons to
-save them, and a switch for whose birds to show. Model choices are folded under "For
-experts". Tapping a panel or tile opens one short page with a picture and a "Do this"
+Scrolling down shows one bar per week (the birds in front, the breed target for that age in grey
+behind, the expected selling weight last; the full growth curve is under "How we know"), the farmer's own records week by week with every gap named, and buttons
+to save them. The switch for whose birds to show is at the top; model choices are folded
+under "For experts" at the bottom, above a footer saying who built it and how it works. Tapping a panel or tile opens one short page with a picture and a "Do this"
 list; sums, methods and assumptions sit there under "How we know". The wording is generated from the analysis by
 `flocksense/ui/words.py`, which is unit-tested, so text and numbers cannot disagree.
 
@@ -219,12 +218,12 @@ from weeks 1 to *cutoff* only, then compare it with the recorded weight.
 
 | Data | Method | Cutoff week | Flocks | MAE (kg) | MAPE (%) | 90% interval coverage (%) | Fallbacks |
 |---|---|---:|---:|---:|---:|---:|---:|
-| synthetic | Breed-standard scaling | 2 | 40 | 0.149 | 5.8 | 85 | 0 |
-| synthetic | Breed-standard scaling | 3 | 40 | 0.136 | 5.3 | 85 | 0 |
-| synthetic | Breed-standard scaling | 4 | 40 | 0.115 | 4.5 | 85 | 0 |
-| synthetic | Gompertz growth curve | 2 | 40 | 0.149 | 5.8 | 85 | 40 |
-| synthetic | Gompertz growth curve | 3 | 40 | 0.267 | 10.4 | 55 | 18 |
-| synthetic | Gompertz growth curve | 4 | 40 | 0.196 | 7.8 | 52 | 11 |
+| synthetic | Breed-standard scaling | 2 | 40 | 0.185 | 5.8 | 85 | 0 |
+| synthetic | Breed-standard scaling | 3 | 40 | 0.169 | 5.3 | 85 | 0 |
+| synthetic | Breed-standard scaling | 4 | 40 | 0.142 | 4.5 | 85 | 0 |
+| synthetic | Gompertz growth curve | 2 | 40 | 0.185 | 5.8 | 85 | 40 |
+| synthetic | Gompertz growth curve | 3 | 40 | 0.441 | 13.9 | 42 | 18 |
+| synthetic | Gompertz growth curve | 4 | 40 | 0.299 | 9.5 | 42 | 11 |
 
 _At week 2 every Gompertz request fell back to scaling (only 2 weighings), so
 those rows are identical._
@@ -236,7 +235,7 @@ those rows are identical._
 **Reading.** The simple baseline is more accurate than the Gompertz model at
 every cutoff, and its interval is close to calibrated (85% against a nominal
 90%). The Gompertz model is less accurate and **overconfident**: its interval
-covers only about half the flocks. Two reasons:
+covers fewer than half the flocks. Two reasons:
 
 1. **Early points sit before the curve's inflection.** The curve's ceiling `A`
    is only weakly determined by weeks 1 to 4, so small weighing errors move the
@@ -268,8 +267,9 @@ will be reported as a single case study, not as an accuracy estimate._
   especially when mortality is high or late.
 - **Breed uncertainty.** Chick strain is not always known; the averaged
   standard is a weaker benchmark.
-- **Placeholder standards (temporary).** All benchmarks are illustrative until
-  the official tables are transcribed.
+- **Targets, not averages.** The breed tables show what is achievable under good
+  management; Aviagen notes that average performance may be lower. A small farm
+  below target is not necessarily doing badly.
 - **Fixed thresholds.** Alert thresholds are reasonable defaults, not values
   validated on Nigerian farms.
 

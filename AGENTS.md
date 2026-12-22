@@ -20,8 +20,9 @@ A small, research-grade data product. Its records will be read by professors.
    gitignored. Only `scripts/publish_farm.py` may copy numbers out, to `data/public/`,
    and only for flocks whose farmer agreed (`privacy.public_flocks`). Never copy its numbers into tests, docs or commit messages. Name a
    farm only if it agreed; otherwise use a code (`FARM_A`).
-4. **Placeholder breed standards must say so.** Their `source` column starts with
-   `PLACEHOLDER`; the loader flags them, and the UI shows a warning.
+4. **Breed standards are transcribed from the breeder's own document and cited** in the
+   `source` column, with the numbers checked by eye against the page. A stand-in must have
+   a `source` starting with `PLACEHOLDER`; the loader flags it and the UI warns.
 5. **Blank means "not recorded", never zero.** Figures that need an assumed value
    (`assumptions` in `config.yaml`) go in `estimates.py`, are labelled "estimate",
    list their assumptions on screen, and never raise alerts.
@@ -63,11 +64,12 @@ flocksense/                The library. No Streamlit imports outside flocksense/
     palette.py             The app's colours (one job each)
     theme.py               Stylesheet; makes whole blocks tappable
     nav.py                 Screen in the URL (?view=), tap_card(), back link
-    controls.py            "Whose birds?" switch and "For experts" (bottom of home, hidden inside)
+    controls.py            "Whose birds?" (top of home) and "For experts" (bottom); hidden inside
+    about.py               Footer: who built it, links, method
     data_sources.py        Real farm (private, else public) / upload / hand entry / practice
     views/                 home.py, weight.py, birds.py, feed.py; RENDERERS map
 data/
-  breed_standards/         <breed>.csv (placeholders until official values arrive)
+  breed_standards/         <breed>.csv (official 2022 targets, cited)
   templates/               Blank CSV templates + column guide
   synthetic/               Generated synthetic data (committed, labelled)
   calibration/             Residuals saved by the backtest, used for intervals

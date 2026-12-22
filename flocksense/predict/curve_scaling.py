@@ -13,6 +13,10 @@ stays at 95 % and read the standard's sale-age weight.
 
 Interval: empirical quantiles of this method's backtest residuals at the same
 cutoff week; if there are too few, a fixed ±10 % that is clearly reported.
+
+**Unknown breed.** The curve is then the average of several breeds, which the backtest
+does not cover, so the result is marked ``rough``, gets a wider fixed range and needs
+a minimum number of weighings (all in config).
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from flocksense.predict.base import Method, Prediction, PredictionContext, PredictionUnavailable
+from flocksense.schemas import Breed
 
 
 def last_recorded_age(context: PredictionContext) -> int:
@@ -66,33 +71,17 @@ class CurveScalingPredictor:
             )
 
         ratio, n_points = ratio_to_standard(context)
+        needed = cfg.curve_scaling.rough_min_weighed_points
+        if context.flock.breed is Breed.UNKNOWN and n_points < needed:
+            raise PredictionUnavailable(
+                f"Only {n_points} weighed week(s) so far; a rough estimate needs {needed}."
+            )
         point = ratio * float(standard.weight_at(context.target_age_days))
-        notes: list[str] = []
+        rough = context.flock.breed is Breed.UNKNOWN
+        interval, note = _rough_interval(context, point) if rough else _interval(context, point)
+        notes = [note]
         if n_points == 0:
-            notes.append("No weighings yet, so the forecast is simply the breed standard.")
-
-        interval = None
-        if context.calibration is not None:
-            interval = context.calibration.interval(
-                self.method.value,
-                context.cutoff_week,
-                point,
-                cfg.interval_lower_quantile,
-                cfg.interval_upper_quantile,
-                cfg.curve_scaling.min_residuals_for_empirical_interval,
-            )
-        if interval is None:
-            half = cfg.curve_scaling.fallback_relative_half_width
-            interval = (point * (1 - half), point * (1 + half))
-            notes.append(
-                f"Interval is a fixed ±{half:.0%} because there are not yet enough backtest "
-                "results to estimate it from data."
-            )
-        else:
-            notes.append(
-                f"Interval estimated from backtest errors on {context.calibration.data_source} "
-                "flocks."
-            )
+            notes.insert(0, "No weighings yet, so the forecast is simply the breed standard.")
 
         return Prediction(
             point_kg=point,
@@ -105,7 +94,42 @@ class CurveScalingPredictor:
             target_age_days=context.target_age_days,
             notes=tuple(notes),
             forecast=_forecast_curve(context, ratio, point, interval),
+            rough=rough,
         )
+
+
+def _interval(context: PredictionContext, point: float) -> tuple[tuple[float, float], str]:
+    """Range from backtest errors, or a fixed one while there are too few; and a note."""
+    cfg = context.settings
+    if context.calibration is not None:
+        interval = context.calibration.interval(
+            Method.CURVE_SCALING.value,
+            context.cutoff_week,
+            point,
+            cfg.interval_lower_quantile,
+            cfg.interval_upper_quantile,
+            cfg.curve_scaling.min_residuals_for_empirical_interval,
+        )
+        if interval is not None:
+            source = context.calibration.data_source
+            return interval, f"Interval estimated from backtest errors on {source} flocks."
+    half = cfg.curve_scaling.fallback_relative_half_width
+    return _fixed(point, half), (
+        f"Interval is a fixed ±{half:.0%} because there are not yet enough backtest "
+        "results to estimate it from data."
+    )
+
+
+def _rough_interval(context: PredictionContext, point: float) -> tuple[tuple[float, float], str]:
+    half = context.settings.curve_scaling.rough_relative_half_width
+    return _fixed(point, half), (
+        f"Rough estimate: the breed is not known, so the range is a fixed ±{half:.0%} chosen "
+        "by us, not measured from past flocks."
+    )
+
+
+def _fixed(point: float, half: float) -> tuple[float, float]:
+    return point * (1 - half), point * (1 + half)
 
 
 def _forecast_curve(

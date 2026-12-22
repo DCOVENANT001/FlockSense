@@ -74,6 +74,7 @@ class Prediction:
         notes: plain-English caveats (e.g. "interval is a fixed ±10 %").
         forecast: curve for plotting with columns ``age_days``, ``weight_kg``,
             ``lo_kg``, ``hi_kg``.
+        rough: True when the breed is unknown, so the range is a wide, fixed one.
     """
 
     point_kg: float
@@ -87,6 +88,7 @@ class Prediction:
     fallback_reason: str | None = None
     notes: tuple[str, ...] = ()
     forecast: pd.DataFrame | None = field(default=None, repr=False, compare=False)
+    rough: bool = False
 
     @property
     def used_fallback(self) -> bool:

@@ -1,7 +1,7 @@
 """One step per week, from chick to selling day: the data for the birds and the bars.
 
 Pure functions (no Streamlit). Each bird is sized by its weight. Weeks nobody
-weighed, and weeks still to come, borrow the normal weight for their size only:
+weighed, and weeks still to come, borrow the breed target for their size only:
 they are drawn as shadows (or with no number), so no weight is ever made up.
 """
 
@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from flocksense.analysis import FlockAnalysis
+from flocksense.predict import Prediction
 from flocksense.schemas import DAYS_PER_WEEK
 from flocksense.ui.words import sale_week
 
@@ -40,6 +41,13 @@ class Step:
         return self.week * DAYS_PER_WEEK
 
 
+def _forecast_text(p: Prediction | None) -> str:
+    """A rough estimate gets one decimal, so it does not look more exact than it is."""
+    if p is None:
+        return ""
+    return f"{p.point_kg:.1f}" if p.rough else f"{p.point_kg:.2f}"
+
+
 def build(analysis: FlockAnalysis) -> list[Step]:
     """The line-up for the hero panel, oldest week first."""
     now = analysis.summary["week"]
@@ -62,7 +70,7 @@ def build(analysis: FlockAnalysis) -> list[Step]:
         stage = Stage.NOW if week == now else Stage.PAST if week < now else Stage.AHEAD
         text = f"{weight:.2f}" if week in recorded.index else ""
         if week == last and stage is Stage.AHEAD:
-            text = f"{forecast:.2f}" if forecast else "?"
+            text = _forecast_text(analysis.prediction)
         label = "Now" if stage is Stage.NOW else "Sell" if week == last else f"Wk {week}"
         # Weight grows with the cube of length, so the cube root draws birds to scale.
         size = max((weight / biggest) ** (1 / 3), _SMALLEST)

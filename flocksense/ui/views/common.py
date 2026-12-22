@@ -10,16 +10,16 @@ from flocksense.ui import lineup, words
 
 
 def growth_graph(a: FlockAnalysis) -> str:
-    """Weekly weights as bars against normal, or "" if nothing was weighed."""
-    row = words.latest_weighed(a)
-    if row is None:
+    """Weekly weights as bars against the breed target, or "" if nothing was weighed."""
+    if words.latest_weighed(a) is None:
         return ""
-    return h.section(
-        "How they are growing",
-        h.growth_bars(lineup.build(a)),
-        h.para("Taller than the grey is bigger than normal."),
-        h.para(words.compared_with_normal(a, row["pct_of_standard"])),
-    )
+    lines = ["Taller than the grey is bigger than the target."]
+    if not a.breed_confirmed:
+        lines.append(f"{words.REFERENCE_ONLY}.")
+    if a.prediction and a.prediction.rough:
+        lines.append(f"Selling weight: {words.ROUGH_ESTIMATE[0].lower()}{words.ROUGH_ESTIMATE[1:]}")
+    bars = h.growth_bars(lineup.build(a))
+    return h.section("How they are growing", bars, *map(h.para, lines))
 
 
 def how_we_know(a: FlockAnalysis, *workings: str, graph: str = "") -> None:

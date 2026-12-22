@@ -46,6 +46,13 @@ def test_both_breeds_are_present():
     assert {p.stem for p in STANDARD_FILES} >= {"ross_308", "cobb_500"}
 
 
+def test_the_committed_tables_are_official_and_cited():
+    for breed, sale_weight_kg in (("ross_308", 2.998), ("cobb_500", 3.278)):  # as published, day 42
+        standard = get_standard(breed)
+        assert not standard.is_placeholder and "2022" in standard.source
+        assert float(standard.weight_at(42)) == pytest.approx(sale_weight_kg)
+
+
 def test_placeholder_tables_are_flagged():
     for path in STANDARD_FILES:
         standard = load_standard_file(path, Breed(path.stem))

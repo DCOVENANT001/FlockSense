@@ -1,7 +1,7 @@
-"""Choosing whose birds to show, at the bottom of home, with model choices for experts.
+"""Choosing whose birds to show (top of home) and the model choices (bottom of home).
 
-It is drawn on every screen because Streamlit forgets a widget's value when it is
-not drawn; ``theme.hide_flock_panel`` keeps it out of sight on the inside pages.
+Both are drawn on every screen because Streamlit forgets a widget's value when it is
+not drawn; ``theme.hide_choices`` keeps them out of sight on the inside pages.
 """
 
 from __future__ import annotations
@@ -54,8 +54,8 @@ def _forecast_settings(flock: FlockData) -> tuple[int, Method]:
     return cutoff, method
 
 
-def choose_flock(panel: DeltaGenerator) -> FlockAnalysis:
-    """Draw the choices inside ``panel``; stop the run until a flock is ready."""
+def choose_flock(panel: DeltaGenerator, experts: DeltaGenerator) -> FlockAnalysis:
+    """Draw the choices in the two places given; stop the run until a flock is ready."""
     sources = data_sources.available_sources()
     with panel.container(key="flock_panel"):
         source = st.radio("Whose birds?", sources, key="source", horizontal=True)
@@ -68,6 +68,6 @@ def choose_flock(panel: DeltaGenerator) -> FlockAnalysis:
         if flock.n_weeks == 0:
             st.info("This flock has no weekly records yet. Add at least one week.")
             st.stop()
-        with st.expander("For experts"):
-            cutoff, method = _forecast_settings(flock)
+    with experts.container(key="expert_panel"), st.expander("For experts"):
+        cutoff, method = _forecast_settings(flock)
     return analyse_flock(flock, cutoff, method, calibration=data_sources.calibration())

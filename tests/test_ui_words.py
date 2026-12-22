@@ -13,15 +13,15 @@ from flocksense.ui.words import Tone, View
 
 @pytest.fixture
 def healthy(flock_factory):
-    return analyse_flock(flock_factory([0.15, 0.40, 0.80, 1.30]), method=Method.CURVE_SCALING)
+    return analyse_flock(flock_factory([0.20, 0.52, 1.00, 1.60]), method=Method.CURVE_SCALING)
 
 
 @pytest.mark.parametrize(
     ("pct", "phrase", "tone"),
     [
         (107.4, "7% bigger", Tone.GOOD),
-        (100.6, "About normal", Tone.GOOD),
-        (93.0, "7% smaller", Tone.WATCH),  # under normal but above the 90% alert line
+        (100.6, "On target", Tone.GOOD),
+        (93.0, "7% smaller", Tone.WATCH),  # under target but above the 90% alert line
         (85.0, "15% smaller", Tone.BAD),
     ],
 )
@@ -40,7 +40,7 @@ def test_day_month_has_no_leading_zero():
 
 
 def test_growth_comes_with_the_gain_since_the_last_weighing(healthy):
-    assert words.growth(healthy) == ("Each bird weighs", "1.30 kg", "Up 0.50 kg in one week")
+    assert words.growth(healthy) == ("Each bird weighs", "1.60 kg", "Up 0.60 kg in one week")
 
 
 def test_growth_says_when_the_last_weighing_is_old(flock_factory):
@@ -55,6 +55,19 @@ def test_sale_tile_gives_the_expected_weight_then_ready(healthy, flock_factory):
     assert words.sale_tile(finished) == ("Today", "They have reached selling age.")
 
 
+def test_the_main_panel_compares_the_birds_with_the_breed_target(healthy, flock_factory):
+    assert words.compared_with_target(healthy) == "On target for their age."
+    small = analyse_flock(flock_factory([0.20, 0.40]))
+    assert words.compared_with_target(small) == "25% smaller than the breed target."
+
+
+def test_birds_tile_names_the_weeks_only_while_they_are_few(flock_factory):
+    few = analyse_flock(flock_factory([None] * 3, deaths=[5, 0, 4]))
+    assert words.birds_tile(few) == ("991", "9 died: 5 in week 1 and 4 in week 3.")
+    many = analyse_flock(flock_factory([None] * 5, deaths=[2, 2, 2, 2, 2]))
+    assert words.birds_tile(many) == ("990", "10 died.")
+
+
 def test_warning_shows_the_latest_problem_and_links_to_its_page(flock_factory):
     flock = flock_factory([0.15, 0.40, 0.80, 1.30], deaths=[0, 0, 0, 60])  # 6% in week 4
     problem = words.warning(analyse_flock(flock))
@@ -64,14 +77,14 @@ def test_warning_shows_the_latest_problem_and_links_to_its_page(flock_factory):
 
 def test_no_warning_when_well_or_when_the_problem_has_passed(healthy, flock_factory):
     assert words.warning(healthy) is None
-    flock = flock_factory([0.15, 0.40, 0.80, 1.30], deaths=[30, 1, 1, 1])
+    flock = flock_factory([0.20, 0.52, 1.00, 1.60], deaths=[30, 1, 1, 1])
     assert words.warning(analyse_flock(flock)) is None
 
 
 def test_lineup_runs_from_chick_to_selling_day(healthy):
     steps = lineup.build(healthy)
     assert [s.label for s in steps] == ["Wk 1", "Wk 2", "Wk 3", "Now", "Wk 5", "Sell"]
-    assert [s.weight for s in steps[:4]] == ["0.15", "0.40", "0.80", "1.30"]
+    assert [s.weight for s in steps[:4]] == ["0.20", "0.52", "1.00", "1.60"]
     assert steps[4].weight == ""  # a week to come has a shadow, never a number
     assert steps[5].weight == f"{healthy.prediction.point_kg:.2f}"
     assert [s.size for s in steps] == sorted(s.size for s in steps)
@@ -106,7 +119,7 @@ def test_deaths_chart_marks_flagged_weeks_and_future_weeks(flock_factory):
 
 
 def test_user_text_is_escaped():
-    page = html.top_bar("<script>x</script> & sons", week=3)
+    page = html.top_bar("<script>x</script> & sons", week=3, subtitle="")
     assert "<script>" not in page and "&lt;script&gt;" in page and "&amp; sons" in page
 
 
