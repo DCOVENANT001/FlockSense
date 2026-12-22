@@ -85,7 +85,24 @@ header[data-testid="stHeader"] {{ display: none; }}
 .fs-sec .fs-say {{ font-size: 40px; line-height: 1.05; font-weight: 800; margin: 0;
   letter-spacing: -0.025em; }}
 .fs-chart {{ width: 100%; height: auto; display: block; }}
-.fs-key {{ display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 15px; }}
+.fs-bars {{ display: flex; gap: 6px; text-align: center; }}
+.fs-bars > div {{ flex: 1; min-width: 0; }}
+.fs-bars .plot {{ position: relative; height: 230px; border-bottom: 2px solid {p.INK}; }}
+.fs-bars i {{ position: absolute; bottom: 0; border-radius: 8px 8px 0 0; }}
+.fs-bars .normal {{ left: 0; right: 0; background: {p.NORMAL}; }}
+.fs-bars .mine {{ left: 20%; right: 20%; background: {p.PASTURE}; }}
+.fs-bars .ahead .mine {{ background: {p.FORECAST}; }}
+.fs-bars b {{ position: absolute; left: 0; right: 0; padding-bottom: 4px; font-size: 18px;
+  line-height: 1.1; font-weight: 800; }}
+.fs-bars b.none {{ font-size: 13px; font-weight: 500; color: {p.MUTED}; }}
+.fs-bars .ahead b.none {{ font-size: 20px; font-weight: 800; }}
+.fs-bars span {{ display: block; margin-top: 8px; font-size: 15px; line-height: 24px; }}
+.fs-bars .now span {{ background: {p.WEIGHT}; border-radius: 12px; font-weight: 700; }}
+.fs-key i.mine, .fs-key i.expected, .fs-key i.normal {{ width: 16px; height: 16px;
+  border-radius: 5px; background: {p.PASTURE}; }}
+.fs-key i.expected {{ background: {p.FORECAST}; }}
+.fs-key i.normal {{ background: {p.NORMAL}; }}
+.fs-key {{ display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; font-size: 15px; }}
 .fs-key span {{ display: inline-flex; align-items: center; gap: 7px; }}
 .fs-key i {{ width: 20px; }}
 .fs-todo {{ margin: 0; padding: 0; list-style: none; counter-reset: n; }}
@@ -125,36 +142,31 @@ header[data-testid="stHeader"] {{ display: none; }}
 
 [data-testid="stExpanderDetails"] {{ border: 0 !important; }}
 
-/* Settings: a narrow sheet of white space, with soft grey only on what you can touch. */
-.st-key-settings {{ max-width: 560px; margin: 10px auto 0; }}
-.st-key-settings > div > [data-testid="stExpander"] > details > summary {{ width: fit-content;
-  margin: 0 auto; }}
-.st-key-settings [data-testid="stExpanderDetails"] [data-testid="stExpander"] summary,
-.st-key-settings [data-testid="stExpanderDetails"] [data-testid="stExpanderDetails"] {{
-  padding-left: 0; padding-right: 0; }}
-.st-key-settings [data-testid="stWidgetLabel"] p {{ font-size: 17px; font-weight: 600; }}
-.st-key-settings [data-testid="stExpanderDetails"] > [data-testid="stVerticalBlock"] {{
-  gap: 20px; }}
-.st-key-settings [data-testid="stSelectbox"] [role="group"],
-.st-key-settings [data-testid="stDownloadButton"] button {{ min-height: 50px; border: 0;
+/* Whose birds: a narrow column, with soft grey only on what you can touch. */
+.st-key-flock_panel {{ max-width: 560px; margin: 28px auto 0; }}
+.block-container .st-key-flock_panel {{ gap: 20px; }}
+.st-key-flock_panel [data-testid="stExpander"] summary,
+.st-key-flock_panel [data-testid="stExpanderDetails"] {{ padding-left: 0; padding-right: 0; }}
+.st-key-flock_panel [data-testid="stWidgetLabel"] p {{ font-size: 17px; font-weight: 600; }}
+.st-key-flock_panel [data-testid="stSelectbox"] [role="group"],
+[data-testid="stDownloadButton"] button {{ min-height: 50px; border: 0;
   border-radius: 14px; background: {p.TOUCH}; }}
-.st-key-settings [data-testid="stSelectbox"] input {{ font-size: 17px; }}
-.st-key-settings [data-testid="stTextInputRootElement"],
-.st-key-settings [data-testid="stNumberInputContainer"],
-.st-key-settings [data-testid="stDateInputField"],
-.st-key-settings [data-testid="stFileUploaderDropzone"] {{ min-height: 50px; border: 0;
+.st-key-flock_panel [data-testid="stSelectbox"] input {{ font-size: 17px; }}
+.st-key-flock_panel [data-testid="stTextInputRootElement"],
+.st-key-flock_panel [data-testid="stNumberInputContainer"],
+.st-key-flock_panel [data-testid="stDateInputField"],
+.st-key-flock_panel [data-testid="stFileUploaderDropzone"] {{ min-height: 50px; border: 0;
   border-radius: 14px; background: {p.TOUCH}; }}
-.st-key-settings [data-testid="stTextInputRootElement"] input,
-.st-key-settings [data-testid="stNumberInputContainer"] input,
-.st-key-settings [data-testid="stDateInputField"] [role="group"] {{ font-size: 17px; }}
-.st-key-settings [data-testid="stFormSubmitButton"] button {{ min-height: 54px;
+.st-key-flock_panel [data-testid="stTextInputRootElement"] input,
+.st-key-flock_panel [data-testid="stNumberInputContainer"] input,
+.st-key-flock_panel [data-testid="stDateInputField"] [role="group"] {{ font-size: 17px; }}
+.st-key-flock_panel [data-testid="stFormSubmitButton"] button {{ min-height: 54px;
   border-radius: 16px; }}
-.st-key-settings [data-testid="stFormSubmitButton"] button p {{ font-size: 18px;
+.st-key-flock_panel [data-testid="stFormSubmitButton"] button p {{ font-size: 18px;
   font-weight: 700; }}
-.st-key-settings [data-testid="stDownloadButton"] button p {{ font-size: 17px; font-weight: 600; }}
-.st-key-settings [data-testid="stDownloadButton"] button:hover {{ background: {p.HAIRLINE}; }}
-.fs-weeks h2 {{ margin: 0 0 4px; padding: 0; font-size: 17px; font-weight: 600; }}
-.fs-weeks table {{ width: 100%; margin: 0; border-collapse: collapse; table-layout: fixed;
+[data-testid="stDownloadButton"] button p {{ font-size: 17px; font-weight: 600; }}
+[data-testid="stDownloadButton"] button:hover {{ background: {p.HAIRLINE}; }}
+.fs-weeks {{ width: 100%; margin: 0; border-collapse: collapse; table-layout: fixed;
   color: {p.INK}; }}
 .fs-weeks th, .fs-weeks td {{ border: 0; padding: 14px 0 14px 8px; text-align: right;
   font-size: 17px; line-height: 1.2; font-weight: 500; vertical-align: middle; }}
@@ -186,3 +198,8 @@ header[data-testid="stHeader"] {{ display: none; }}
 
 def apply() -> None:
     st.html(_CSS)
+
+
+def hide_flock_panel() -> None:
+    """Inside pages keep the panel (Streamlit needs it drawn) but do not show it."""
+    st.html("<style>.st-key-flock_panel { display: none; }</style>")

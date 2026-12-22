@@ -1,7 +1,7 @@
-"""The closed "Settings" sheet at the bottom of every screen: whose birds, the weeks, save, experts.
+"""Choosing whose birds to show, at the bottom of home, with model choices for experts.
 
-It is drawn on every screen (closed) because Streamlit forgets a widget's value
-when it is not drawn; that keeps the chosen flock and uploads between pages.
+It is drawn on every screen because Streamlit forgets a widget's value when it is
+not drawn; ``theme.hide_flock_panel`` keeps it out of sight on the inside pages.
 """
 
 from __future__ import annotations
@@ -13,9 +13,7 @@ from flocksense.analysis import FlockAnalysis, analyse_flock
 from flocksense.config import get_settings
 from flocksense.dataset import Dataset, FlockData
 from flocksense.predict import METHOD_LABELS, Method
-from flocksense.report import report_csv, report_pdf
-from flocksense.ui import data_sources, words
-from flocksense.ui import html as h
+from flocksense.ui import data_sources
 
 
 def _flock_names(dataset: Dataset, source: str) -> dict[str, str]:
@@ -56,21 +54,10 @@ def _forecast_settings(flock: FlockData) -> tuple[int, Method]:
     return cutoff, method
 
 
-def _downloads(a: FlockAnalysis) -> None:
-    stem = f"flocksense_{a.flock.flock_id}" + ("_SYNTHETIC" if a.flock.is_synthetic else "")
-    left, right = st.columns(2, gap="small")
-    left.download_button(
-        "Save report", report_pdf(a), f"{stem}.pdf", "application/pdf", width="stretch"
-    )
-    right.download_button("Save numbers", report_csv(a), f"{stem}.csv", "text/csv", width="stretch")
-
-
 def choose_flock(panel: DeltaGenerator) -> FlockAnalysis:
-    """Draw the panel inside ``panel``; stop the run until a flock is ready."""
+    """Draw the choices inside ``panel``; stop the run until a flock is ready."""
     sources = data_sources.available_sources()
-    needs_input = (data_sources.UPLOAD, data_sources.MANUAL)
-    still_choosing = st.session_state.get("source", sources[0]) in needs_input
-    with panel.container(key="settings"), st.expander("Settings", expanded=still_choosing):
+    with panel.container(key="flock_panel"):
         source = st.radio("Whose birds?", sources, key="source", horizontal=True)
         if source == data_sources.DEMO:
             st.caption("Made-up (synthetic) flocks to try the app with.")
@@ -81,11 +68,6 @@ def choose_flock(panel: DeltaGenerator) -> FlockAnalysis:
         if flock.n_weeks == 0:
             st.info("This flock has no weekly records yet. Add at least one week.")
             st.stop()
-        weeks = st.container()  # shown above the expert part, filled once the numbers are ready
         with st.expander("For experts"):
             cutoff, method = _forecast_settings(flock)
-        analysis = analyse_flock(flock, cutoff, method, calibration=data_sources.calibration())
-        with weeks:
-            st.html(h.week_table(words.week_rows(analysis), words.feed_heading(analysis)))
-            _downloads(analysis)
-    return analysis
+    return analyse_flock(flock, cutoff, method, calibration=data_sources.calibration())

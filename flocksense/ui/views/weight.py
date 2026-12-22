@@ -8,7 +8,7 @@ from flocksense.analysis import FlockAnalysis
 from flocksense.predict import METHOD_LABELS
 from flocksense.ui import art, palette, svg, words
 from flocksense.ui import html as h
-from flocksense.ui.views.common import how_we_know
+from flocksense.ui.views.common import growth_graph, how_we_know
 from flocksense.ui.words import Tone
 
 
@@ -27,13 +27,6 @@ def _selling_day(a: FlockAnalysis) -> str:
         f'<p class="fs-say fs-num">About {p.point_kg:.2f} kg</p>',
         h.para(f"That is {when}. It could be {p.lo_kg:.2f} to {p.hi_kg:.2f} kg."),
     )
-
-
-def _compared(a: FlockAnalysis, pct: float) -> str:
-    if not a.breed_confirmed:
-        return f"{words.REFERENCE_ONLY}."
-    phrase = words.size_verdict(pct).phrase
-    return f"{phrase} {'size' if phrase == 'About normal' else 'than normal'} for their age."
 
 
 def _workings(a: FlockAnalysis) -> list[str]:
@@ -66,14 +59,7 @@ def render(a: FlockAnalysis) -> None:
         how_we_know(a, *_workings(a))
         return
 
-    chart = h.image(svg.weight_chart(a), "Weight by age, next to normal")
-    parts = h.section(
-        "Growing",
-        chart,
-        h.key(forecast=a.prediction is not None),
-        h.para(_compared(a, row["pct_of_standard"])),
-    )
-    parts += _selling_day(a)
+    parts = growth_graph(a) + _selling_day(a)
     if a.weight_spreads:
         w = a.weight_spreads[-1]
         bird = art.bird(w.week * 7)
@@ -86,4 +72,6 @@ def render(a: FlockAnalysis) -> None:
         else "Ask the seller which breed they are.",
     )
     st.html(parts)
-    how_we_know(a, *_workings(a))
+    curve = h.image(svg.weight_chart(a), "Weight by age as a curve, next to normal")
+    curve += h.curve_key(forecast=a.prediction is not None)
+    how_we_know(a, *_workings(a), graph=h.section("The growth curve", curve))

@@ -56,12 +56,12 @@ flocksense/                The library. No Streamlit imports outside flocksense/
     words.py               Numbers -> plain sentences and verdicts (Streamlit-free, tested)
     svg.py                 Weight and deaths charts as SVG strings (Streamlit-free, tested)
     html.py                Building blocks; escapes user text (Streamlit-free, tested)
-    lineup.py              Home picture's data: one bird per week, sized by weight
+    lineup.py              One step per week, for the line-up of birds and the growth bars
     art.py                 The chick, the hen, their shadows, and the icons
     palette.py             The app's colours (one job each)
     theme.py               Stylesheet; makes whole blocks tappable
     nav.py                 Screen in the URL (?view=), tap_card(), back link
-    controls.py            Closed "Settings" sheet: whose birds, weeks, save, experts (on every screen)
+    controls.py            "Whose birds?" switch and "For experts" (bottom of home, hidden inside)
     data_sources.py        Practice / upload / hand entry / local real data
     views/                 home.py, weight.py, birds.py, feed.py; RENDERERS map
 data/
@@ -87,8 +87,9 @@ tests/                     pytest suite, one test file per module
   I/O happens in `dataset.py`, `scripts/` and `app.py`.
 - Streamlit is imported only in `app.py` and `flocksense/ui/`.
 - App text is for farmers: everyday words, the answer first (see `ui/words.py`).
-  Home leads with growth, never with deaths or missing data; then three tiles. It must
-  fit a phone and a laptop without scrolling. Do not add to it. Flock ids, file names
+  Home leads with growth, never with deaths or missing data; then three tiles. That
+  first view must fit a phone and a laptop without scrolling. Below it, in the open:
+  growth graph, weekly table, save buttons, whose birds. No fold except "For experts". Flock ids, file names
   and model settings never show outside "For experts". Workings and assumptions go under "How we know".
 - `st.html` strips inline `<svg>`: pass charts and icons through `html.image()`.
 - Each home block opens its page through `nav.tap_card()` (an invisible

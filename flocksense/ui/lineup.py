@@ -1,4 +1,4 @@
-"""The home picture's data: one bird per week, from chick to selling day.
+"""One step per week, from chick to selling day: the data for the birds and the bars.
 
 Pure functions (no Streamlit). Each bird is sized by its weight. Weeks nobody
 weighed, and weeks still to come, borrow the normal weight for their size only:
@@ -25,13 +25,15 @@ class Stage(StrEnum):
 
 @dataclass(frozen=True)
 class Step:
-    """One bird in the line-up. ``size`` is its width relative to the biggest bird."""
+    """One week. ``size`` is the bird's width relative to the biggest bird."""
 
     week: int
     stage: Stage
     size: float
     label: str
     weight: str  # "" when there is nothing recorded or predicted
+    kg: float | None  # recorded, or predicted for selling day
+    normal_kg: float
 
     @property
     def age_days(self) -> int:
@@ -45,10 +47,11 @@ def build(analysis: FlockAnalysis) -> list[Step]:
     recorded = analysis.metrics.set_index("week")["avg_weight_kg"].dropna()
     standard = analysis.standard
 
-    weights = {}
+    weights, normal = {}, {}
     for week in range(1, last + 1):
         age = min(week * DAYS_PER_WEEK, standard.max_age)
-        weights[week] = float(recorded.get(week, standard.weight_at(age)))
+        normal[week] = float(standard.weight_at(age))
+        weights[week] = float(recorded.get(week, normal[week]))
     forecast = analysis.prediction.point_kg if analysis.prediction and last > now else None
     if forecast:
         weights[last] = forecast
@@ -63,5 +66,6 @@ def build(analysis: FlockAnalysis) -> list[Step]:
         label = "Now" if stage is Stage.NOW else "Sell" if week == last else f"Wk {week}"
         # Weight grows with the cube of length, so the cube root draws birds to scale.
         size = max((weight / biggest) ** (1 / 3), _SMALLEST)
-        steps.append(Step(week, stage, size, label, text))
+        known = weight if week in recorded.index or (forecast and week == last) else None
+        steps.append(Step(week, stage, size, label, text, known, normal[week]))
     return steps

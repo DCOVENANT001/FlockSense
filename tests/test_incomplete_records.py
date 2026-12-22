@@ -154,6 +154,12 @@ def test_charts_draw_the_gap_as_unknown_and_no_forecast(analysis):
     assert palette.FORECAST not in svg.weight_chart(analysis)
 
 
+def test_growth_bars_leave_unweighed_weeks_empty(analysis):
+    bars = html.growth_bars(lineup.build(analysis))
+    assert bars.count('class="mine" style') == 2  # only the two real weigh-ins
+    assert "not weighed" in bars and "Expected" not in bars
+
+
 def test_week_table_names_every_gap(analysis):
     first, _, third = words.week_rows(analysis)
     assert first.weight == "" and third.died == ""

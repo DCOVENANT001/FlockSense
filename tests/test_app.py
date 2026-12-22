@@ -53,6 +53,9 @@ def test_home_is_led_by_growth_then_three_tiles(app):
     assert "Practice flock" in page  # never mistaken for a real farm
     assert page.count(HOME) == 1
     assert page.count('class=\\"fs-tile') == 3
+    for part in ("How they are growing", "Week by week"):  # in the open, not folded away
+        assert part in page
+    assert not any("Settings" in e.label for e in app.expander)
     assert page.index(HOME) < page.index('class=\\"fs-tile')
 
 
@@ -74,6 +77,14 @@ def test_tapping_a_card_opens_its_explanation_and_back_returns(app, card, headin
     assert HOME in _html(app)
 
 
+def test_chosen_flock_is_kept_when_moving_between_screens(app):
+    next(s for s in app.selectbox if s.label == "Which flock?").set_value("SYN_F002").run()
+    home = _html(app)
+    app.button(key="tap_birds").click().run()
+    app.button(key="back").click().run()
+    assert _html(app) == home
+
+
 def test_unknown_view_falls_back_to_home():
     app = AppTest.from_file(str(repo_path("app.py")), default_timeout=60)
     app.query_params["view"] = "nonsense"
@@ -82,7 +93,7 @@ def test_unknown_view_falls_back_to_home():
     assert HOME in _html(app)
 
 
-def test_settings_use_friendly_names_not_ids(app):
+def test_flock_menu_uses_friendly_names_not_ids(app):
     menu = next(s for s in app.selectbox if s.label == "Which flock?")
     assert menu.options[0] == "Practice flock 1"
     assert "synthetic" in " ".join(c.value for c in app.caption)

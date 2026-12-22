@@ -80,8 +80,8 @@ def week_table(rows: list[WeekRow], feed_heading: str) -> str:
         for r in rows
     )
     return (
-        '<div class="fs-weeks"><h2>Week by week</h2><table class="fs-num">'
-        f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"
+        f'<table class="fs-weeks fs-num"><thead><tr>{head}</tr></thead>'
+        f"<tbody>{body}</tbody></table>"
     )
 
 
@@ -103,17 +103,47 @@ def todo(*items: str) -> str:
     return f'<section class="fs-sec"><h2>Do this</h2><ol class="fs-todo">{lines}</ol></section>'
 
 
-def key(forecast: bool) -> str:
-    """Key for the weight chart, drawn with CSS so it needs no SVG."""
+def growth_bars(steps: list[Step]) -> str:
+    """One bar per week: the birds in front, normal for that age in grey behind.
 
-    def item(style: str, name: str) -> str:
-        return f'<span><i style="{style}"></i>{name}</span>'
-
-    heading = item(f"border-top:4px solid {palette.FORECAST}", "Next weeks") if forecast else ""
-    return (
-        f'<div class="fs-key">{item(f"border-top:4px solid {palette.GOOD}", "Your birds")}'
-        f"{heading}{item(f'border-top:3px dashed {palette.GUIDE}', 'Normal')}</div>"
+    Taller than the grey is ahead, shorter is behind; no axis to read.
+    """
+    top = max(max(s.kg or 0, s.normal_kg) for s in steps) * 1.12  # room for the numbers
+    columns = ""
+    for s in steps:
+        ahead = s.stage is Stage.AHEAD
+        text, height = s.weight, s.kg or s.normal_kg
+        if not text and not ahead:
+            text = "not weighed"
+        bar = f'<i class="mine" style="height:{s.kg / top:.1%}"></i>' if s.kg else ""
+        columns += (
+            f'<div class="{s.stage.value}"><div class="plot">'
+            f'<i class="normal" style="height:{s.normal_kg / top:.1%}"></i>{bar}'
+            f'<b class="{"" if s.kg else "none"}" style="bottom:{height / top:.1%}">{esc(text)}</b>'
+            f"</div><span>{esc(s.label)}</span></div>"
+        )
+    mine = [("mine", "Your birds, kg")]
+    if any(s.stage is Stage.AHEAD and s.kg for s in steps):
+        mine.append(("expected", "Expected"))
+    key = "".join(
+        f'<span><i class="{cls}"></i>{name}</span>'
+        for cls, name in [*mine, ("normal", "Normal for that age")]
     )
+    said = ", ".join(f"{s.label}: {s.weight} kg" for s in steps if s.kg)
+    return (
+        f'<div class="fs-bars fs-num" role="img" aria-label="{esc(said)}">{columns}</div>'
+        f'<div class="fs-key">{key}</div>'
+    )
+
+
+def curve_key(forecast: bool) -> str:
+    """Key for the weight curve, drawn with CSS so it needs no SVG."""
+    items = [(f"border-top:4px solid {palette.GOOD}", "Your birds")]
+    if forecast:
+        items.append((f"border-top:4px solid {palette.FORECAST}", "Next weeks"))
+    items.append((f"border-top:3px dashed {palette.GUIDE}", "Normal"))
+    spans = "".join(f'<span><i style="{style}"></i>{name}</span>' for style, name in items)
+    return f'<div class="fs-key">{spans}</div>'
 
 
 def three_birds(low: float, avg: float, high: float, bird: str) -> str:

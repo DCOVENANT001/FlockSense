@@ -177,6 +177,13 @@ def size_verdict(pct_of_standard: float) -> Verdict:
     return Verdict(phrase, Tone.WATCH)
 
 
+def compared_with_normal(analysis: FlockAnalysis, pct_of_standard: float) -> str:
+    if not analysis.breed_confirmed:
+        return f"{REFERENCE_ONLY}."
+    phrase = size_verdict(pct_of_standard).phrase
+    return f"{phrase} {'size' if phrase == 'About normal' else 'than normal'} for their age."
+
+
 def expected_fcr(analysis: FlockAnalysis, age_days: float) -> float | None:
     standard = analysis.standard
     if not standard.min_age <= age_days <= standard.max_age:

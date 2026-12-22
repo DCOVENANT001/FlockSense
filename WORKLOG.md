@@ -341,6 +341,28 @@ selling day, because that is the question FlockSense exists to answer."
 
 ---
 
+## 2026-12-22: Step 13, everything in the open
+
+- The "Settings" fold is gone. Home now scrolls: dashboard, growth graph beside the
+  weekly table (stacked on a phone), save buttons, whose birds, then "For experts".
+- **The growth graph is back on home.** Since Step 9 it was only on the weight page, but
+  growth against normal is the core of the project. Both screens share one function.
+- The "Whose birds?" switch is hidden on inside pages but still drawn there, because
+  Streamlit forgets a choice that is not drawn. A test covers this.
+
+---
+
+## 2026-12-22: Step 14, a growth graph anyone can read
+
+- The curve is replaced by one bar per week with the weight written on it. Grey behind is
+  normal for that age, so "taller than grey" means ahead. No axis and no days to convert.
+- Weeks nobody weighed say "not weighed"; selling day shows an expected bar only when
+  there is a real forecast, otherwise "?".
+- The growth curve is still on the weight page under "How we know", for anyone who wants
+  to see the shape and the forecast path.
+
+---
+
 ## Open items (need the owner)
 
 1. Official breed-standard tables (Ross 308, Cobb 500), transcribed into

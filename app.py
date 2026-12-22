@@ -23,5 +23,6 @@ with screen, st.spinner("Getting your birds…"):
     analysis = controls.choose_flock(panel)
 with screen.container(key="home" if view is nav.View.HOME else "page"):
     if view is not nav.View.HOME:
+        theme.hide_flock_panel()
         nav.back_link()
     RENDERERS[view](analysis)

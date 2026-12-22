@@ -2,6 +2,7 @@
 
 INK = "#14241C"  # text
 MUTED = "#5C6B63"  # small labels
+NORMAL = "#D9E2DD"  # the grey bars behind the birds' own
 HAIRLINE = "#E4EAE6"  # grid lines
 TOUCH = "#EFF3F1"  # switches, menus and buttons on white
 GUIDE = "#9AA8A0"  # the breed's normal curve

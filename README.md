@@ -190,10 +190,11 @@ follow: selling day, birds alive, feed eaten. They sit beside the panel on a lap
 and under it on a phone, with no scrolling on either. A coloured strip appears only
 when the latest week has a problem to act on.
 
-Tapping anything opens one short page with a picture and a "Do this" list. Sums,
-methods and assumptions sit under "How we know"; changing flock, downloads and
-settings sit in a closed "Settings" sheet,
-with model choices folded under "For experts". The wording is generated from the analysis by
+Scrolling down shows one bar per week (the birds in front, normal for that age in grey
+behind, the expected selling weight last; the full growth curve is under "How we know"), the farmer's own records week by week with every gap named, buttons to
+save them, and a switch for whose birds to show. Model choices are folded under "For
+experts". Tapping a panel or tile opens one short page with a picture and a "Do this"
+list; sums, methods and assumptions sit there under "How we know". The wording is generated from the analysis by
 `flocksense/ui/words.py`, which is unit-tested, so text and numbers cannot disagree.
 
 ## 6. Validation design (`flocksense/validate.py`)

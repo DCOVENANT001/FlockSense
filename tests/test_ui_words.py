@@ -77,6 +77,14 @@ def test_lineup_runs_from_chick_to_selling_day(healthy):
     assert [s.size for s in steps] == sorted(s.size for s in steps)
 
 
+def test_growth_bars_show_recorded_and_expected_weights_against_normal(healthy):
+    steps = lineup.build(healthy)
+    bars = html.growth_bars(steps)
+    assert bars.count('class="normal" style') == 6  # every week has its grey bar
+    assert bars.count('class="mine" style') == 4 + 1  # four weigh-ins and selling day
+    assert "Expected" in bars and "not weighed" not in bars
+
+
 def test_days_to_sale_counts_from_the_last_record(healthy):
     assert words.days_to_sale(healthy) == 42 - 28
     assert words.sale_week(healthy) == 6
