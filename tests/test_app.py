@@ -32,6 +32,7 @@ def test_reports_are_labelled_synthetic(analysis):
     assert pdf.startswith(b"%PDF")
 
 
+PRACTICE_SOURCES = [data_sources.DEMO, data_sources.UPLOAD, data_sources.MANUAL]
 HOME = 'class=\\"fs-hero'  # the big panel, which only home has (as escaped in the proto)
 
 
@@ -42,16 +43,17 @@ def _html(app: AppTest) -> str:
 @pytest.fixture
 def app(monkeypatch):
     """The app on practice flocks, even on a computer that has real farm data."""
-    monkeypatch.setattr(data_sources, "default_source", lambda sources: data_sources.DEMO)
+    monkeypatch.setattr(data_sources, "available_sources", lambda: PRACTICE_SOURCES)
     return AppTest.from_file(str(repo_path("app.py")), default_timeout=60).run()
 
 
-def test_home_is_one_message_and_three_numbers(app):
+def test_home_is_led_by_growth_then_three_tiles(app):
     assert not app.exception
     page = _html(app)
     assert "Practice flock" in page  # never mistaken for a real farm
     assert page.count(HOME) == 1
-    assert page.count('class=\\"fs-row') == 3
+    assert page.count('class=\\"fs-tile') == 3
+    assert page.index(HOME) < page.index('class=\\"fs-tile')
 
 
 @pytest.mark.parametrize(
@@ -80,8 +82,26 @@ def test_unknown_view_falls_back_to_home():
     assert HOME in _html(app)
 
 
+def test_settings_use_friendly_names_not_ids(app):
+    menu = next(s for s in app.selectbox if s.label == "Which flock?")
+    assert menu.options[0] == "Practice flock 1"
+    assert "synthetic" in " ".join(c.value for c in app.caption)
+    before = _html(app)
+    menu.set_value("SYN_F002").run()
+    assert not app.exception
+    assert _html(app) != before
+
+
+def test_practice_is_offered_only_without_real_farm_data(monkeypatch, tmp_path):
+    monkeypatch.setattr(data_sources, "repo_path", lambda _: tmp_path)
+    assert data_sources.available_sources()[0] == data_sources.DEMO
+    (tmp_path / "flocks.csv").touch()
+    sources = data_sources.available_sources()
+    assert sources[0] == data_sources.LOCAL_REAL and data_sources.DEMO not in sources
+
+
 def test_manual_entry_without_any_week_explains_instead_of_crashing(app):
-    app.radio(key="source").set_value("Enter records by hand").run()
-    next(b for b in app.button if b.label == "Analyse").click().run()
+    app.radio(key="source").set_value(data_sources.MANUAL).run()
+    next(b for b in app.button if b.label == "Show my birds").click().run()
     assert not app.exception
     assert any("at least one week" in e.value for e in app.error)

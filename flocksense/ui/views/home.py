@@ -1,41 +1,36 @@
-"""Home: one message, one picture, three numbers. It fits a phone without scrolling."""
+"""Home: how the birds are growing, then selling day, birds and feed."""
 
 from __future__ import annotations
 
 import streamlit as st
 
 from flocksense.analysis import FlockAnalysis
-from flocksense.ui import art, palette, words
+from flocksense.ui import art, lineup, palette, words
 from flocksense.ui import html as h
 from flocksense.ui.nav import tap_card
 from flocksense.ui.words import View
 
 
 def render(a: FlockAnalysis) -> None:
-    s, flock = a.summary, a.flock
-    age = int(a.metrics["age_days"].iloc[-1])
-    status = words.status(a)
+    st.html(h.top_bar(words.farm_title(a), a.summary["week"]))
+    warning = words.warning(a)
+    if warning:
+        tap_card("warning", h.warning(warning), warning.view, warning.title)
 
-    st.html(h.top_bar(words.farm_title(a), s["week"]))
-    tap_card(
-        "status",
-        h.hero(
-            status,
-            s["week"],
-            words.sale_week(a),
-            art.bird(age),
-            art.growth_scale(age, flock.target_sale_age_days),
-        ),
-        status.view,
-        f"{status.title} {status.line}",
-    )
-    for view, (icon, value, name, colour) in _rows(a).items():
-        tap_card(view.value, h.row(icon, value, name, colour), view, f"{value} {name}")
+    # Side by side on a laptop; Streamlit stacks the columns on a phone.
+    main, side = st.columns([1.75, 1], gap="small")
+    with main:
+        lead, value, change = words.growth(a)
+        panel = h.hero(lead, value, change, lineup.build(a))
+        tap_card("weight", panel, View.WEIGHT, f"{lead} {value}. {change}")
+    with side:
+        _tile("sale", View.WEIGHT, art.CALENDAR, "Selling day", words.sale_tile(a), palette.WEIGHT)
+        _tile("birds", View.BIRDS, art.HEN, "Birds alive", words.birds_tile(a), palette.BIRDS)
+        _tile("feed", View.FEED, art.SACK, "Feed eaten", words.feed_tile(a), palette.FEED)
 
 
-def _rows(a: FlockAnalysis) -> dict[View, tuple[str, str, str, str]]:
-    return {
-        View.WEIGHT: (art.SCALE, *words.weight_row(a), palette.WEIGHT),
-        View.BIRDS: (art.HEN, *words.birds_row(a), palette.BIRDS),
-        View.FEED: (art.SACK, *words.feed_row(a), palette.FEED),
-    }
+def _tile(
+    key: str, view: View, icon: str, name: str, value_and_note: tuple[str, str], colour: str
+) -> None:
+    value, note = value_and_note
+    tap_card(key, h.tile(icon, name, value, note, colour), view, f"{name}: {value} {note}")

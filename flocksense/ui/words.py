@@ -51,8 +51,8 @@ class Verdict:
 
 
 @dataclass(frozen=True)
-class Status:
-    """The home screen's one message: what is going on and what to do about it."""
+class Problem:
+    """A problem in the latest week: what is wrong, what to do, and where to read more."""
 
     title: str
     line: str
@@ -194,34 +194,72 @@ def feed_verdict(fcr: float, normal_fcr: float) -> Verdict:
     return Verdict("Your birds use too much feed.", Tone.BAD)
 
 
-def status(analysis: FlockAnalysis) -> Status:
-    """The single most important thing to tell the farmer right now.
+def warning(analysis: FlockAnalysis) -> Problem | None:
+    """The worst problem in the latest week, or None when there is nothing to act on.
 
-    A missing count comes first (we cannot honestly say all is well without it),
-    then the worst warning from the latest week, then good news.
+    Growth and feed are only judged against "normal" when the breed is known.
     """
-    week = analysis.summary["week"]
-    if week in analysis.weeks_without_deaths:
-        return Status(
-            f"How many birds died in week {week}?",
-            "Count them and write it down.",
-            Tone.WATCH,
-            View.BIRDS,
-        )
-    recent = [a for a in analysis.alerts if a.week == week]
-    if recent:
-        worst = min(recent, key=lambda a: a.severity is not Severity.HIGH)
-        title, line, view = _WARNINGS[worst.type]
-        tone = Tone.BAD if worst.severity is Severity.HIGH else Tone.WATCH
-        return Status(title, line, tone, view)
-    p = analysis.prediction
-    if days_to_sale(analysis) == 0:
-        line = "They are ready to sell."
-    elif p:
-        line = f"About {kg(p.point_kg)} each on selling day."
-    else:
-        line = "Keep weighing them every week."
-    return Status("Your birds are doing well.", line, Tone.GOOD, View.WEIGHT)
+    recent = [
+        a
+        for a in analysis.alerts
+        if a.week == analysis.summary["week"]
+        and (analysis.breed_confirmed or a.type is AlertType.MORTALITY_SPIKE)
+    ]
+    if not recent:
+        return None
+    worst = min(recent, key=lambda a: a.severity is not Severity.HIGH)
+    title, line, view = _WARNINGS[worst.type]
+    return Problem(title, line, Tone.BAD if worst.severity is Severity.HIGH else Tone.WATCH, view)
+
+
+def growth(analysis: FlockAnalysis) -> tuple[str, str, str]:
+    """(lead-in, big number, what changed) for the main panel."""
+    weighed = analysis.metrics[analysis.metrics["avg_weight_kg"].notna()]
+    if weighed.empty:
+        return "How big are your birds?", "Weigh them", "Weigh about 20 birds and write it down."
+    last = weighed.iloc[-1]
+    week = int(last["week"])
+    lead = "Each bird weighs"
+    if week != analysis.summary["week"]:
+        lead = f"Each bird weighed, in week {week}"
+    if len(weighed) == 1:
+        return lead, kg(last["avg_weight_kg"]), "Weigh again next week to see them grow."
+    previous = weighed.iloc[-2]
+    gain = last["avg_weight_kg"] - previous["avg_weight_kg"]
+    weeks = week - int(previous["week"])
+    span = "one week" if weeks == 1 else f"{weeks} weeks"
+    return (
+        lead,
+        kg(last["avg_weight_kg"]),
+        f"{'Up' if gain >= 0 else 'Down'} {kg(abs(gain))} in {span}",
+    )
+
+
+def sale_tile(analysis: FlockAnalysis) -> tuple[str, str]:
+    """(value, note) for selling day: the expected weight, or how long is left."""
+    days, p = days_to_sale(analysis), analysis.prediction
+    if days == 0:
+        return "Today", "They have reached selling age."
+    if p:
+        return kg(p.point_kg), f"each, in {days_word(days)}"
+    return days_word(days), "to go. Weigh again to see the weight."
+
+
+def birds_tile(analysis: FlockAnalysis) -> tuple[str, str]:
+    note = f"of {analysis.flock.chicks_placed:,}"
+    if analysis.weeks_without_deaths:
+        weeks = and_list([str(w) for w in analysis.weeks_without_deaths])
+        note += f" at most. Week {weeks} not counted."
+    return f"{analysis.summary['birds_alive']:,}", note
+
+
+def feed_tile(analysis: FlockAnalysis) -> tuple[str, str]:
+    value, _ = feed_row(analysis)
+    if analysis.feed_estimate:
+        return value, "so far"
+    if analysis.summary["cum_feed_per_bird_kg"] is None:
+        return "?", NOT_RECORDED
+    return value, "by each bird"
 
 
 def weight_row(analysis: FlockAnalysis) -> tuple[str, str]:
@@ -250,6 +288,47 @@ def feed_row(analysis: FlockAnalysis) -> tuple[str, str]:
     if eaten is None:
         return "Feed", NOT_RECORDED
     return kg(eaten), "feed per bird"
+
+
+@dataclass(frozen=True)
+class WeekRow:
+    """One week of the farmer's own records, ready to show. "" means not recorded."""
+
+    week: int
+    weight: str
+    feed: str
+    died: str
+    alive: str
+
+
+def feed_heading(analysis: FlockAnalysis) -> str:
+    """Bags are a running total; kilograms are for that week alone."""
+    in_bags = analysis.flock.weekly["cum_feed_bags"].notna().any()
+    return "Feed so far" if in_bags else "Feed"
+
+
+def week_rows(analysis: FlockAnalysis) -> list[WeekRow]:
+    """The records week by week. Alive is "91 or fewer" once a death count is missing."""
+    bags = analysis.flock.weekly.set_index("week")["cum_feed_bags"]
+    counts_in_bags = bags.notna().any()
+    first_gap = min(analysis.weeks_without_deaths, default=math.inf)
+    rows = []
+    for r in analysis.metrics.itertuples():
+        if counts_in_bags:
+            total = bags.get(r.week)
+            feed = "" if pd.isna(total) else f"{total:g} bag{'' if total == 1 else 's'}"
+        else:
+            feed = "" if pd.isna(r.feed_kg) else f"{r.feed_kg:,.0f} kg"
+        rows.append(
+            WeekRow(
+                week=int(r.week),
+                weight="" if pd.isna(r.avg_weight_kg) else kg(r.avg_weight_kg),
+                feed=feed,
+                died="" if pd.isna(r.deaths) else f"{int(r.deaths):,}",
+                alive=f"{int(r.birds_alive):,}" + (" or fewer" if r.week >= first_gap else ""),
+            )
+        )
+    return rows
 
 
 def method_in_words(analysis: FlockAnalysis) -> str:

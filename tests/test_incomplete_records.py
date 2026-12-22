@@ -15,7 +15,7 @@ from flocksense.dataset import load_dataset
 from flocksense.paths import repo_path
 from flocksense.report import report_csv, report_pdf
 from flocksense.schemas import Breed, DataValidationError
-from flocksense.ui import data_sources, palette, svg, words
+from flocksense.ui import data_sources, html, lineup, palette, svg, words
 
 FLOCKS = (
     "flock_id,farm_code,breed,start_date,chicks_placed,is_synthetic,"
@@ -141,7 +141,8 @@ def test_appending_one_line_adds_a_week():
 
 def test_words_say_what_is_missing_and_assumed(analysis):
     assert words.farm_title(analysis) == "Test Farm"
-    assert words.status(analysis).title == "How many birds died in week 3?"
+    assert words.warning(analysis) is None  # a gap is a note, not an alarm
+    assert "Week 3 not counted" in words.birds_tile(analysis)[1]
     assert words.birds_row(analysis)[1].endswith("or more died")
     text = " ".join(words.assumptions(analysis))
     for expected in ("not confirmed", "Week 3 deaths were not recorded", "25 kg", "40 g", "day 42"):
@@ -151,6 +152,24 @@ def test_words_say_what_is_missing_and_assumed(analysis):
 def test_charts_draw_the_gap_as_unknown_and_no_forecast(analysis):
     assert ">?</text>" in svg.deaths_chart(analysis)
     assert palette.FORECAST not in svg.weight_chart(analysis)
+
+
+def test_week_table_names_every_gap(analysis):
+    first, _, third = words.week_rows(analysis)
+    assert first.weight == "" and third.died == ""
+    assert not first.alive.endswith("or fewer") and third.alive.endswith("or fewer")
+    assert third.feed.endswith("bags")
+    assert words.feed_heading(analysis) == "Feed so far"
+    table = html.week_table([first, third], "Feed so far")
+    assert table.count("not recorded") == sum(
+        not v for r in (first, third) for v in (r.weight, r.feed, r.died, r.alive)
+    )
+
+
+def test_lineup_never_invents_a_weight(analysis):
+    steps = lineup.build(analysis)
+    assert steps[0].weight == ""  # week 1 was not weighed
+    assert steps[-1].weight == "?"  # no forecast yet
 
 
 def test_reports_label_estimates_and_gaps(analysis):
@@ -163,7 +182,7 @@ def test_reports_label_estimates_and_gaps(analysis):
 @pytest.mark.parametrize(
     ("view", "expected"),
     [
-        ("home", "How many birds died in week 3?"),
+        ("home", "Week 3 not counted"),
         ("weight", "Need more weeks of data"),
         ("weight", "Reference only, breed not confirmed"),
         ("birds", "not recorded"),
@@ -172,7 +191,7 @@ def test_reports_label_estimates_and_gaps(analysis):
 )
 def test_every_screen_works_with_gaps(monkeypatch, view, expected):
     monkeypatch.setattr(data_sources, "demo_dataset", load)
-    monkeypatch.setattr(data_sources, "default_source", lambda sources: data_sources.DEMO)
+    monkeypatch.setattr(data_sources, "available_sources", lambda: [data_sources.DEMO])
     app = AppTest.from_file(str(repo_path("app.py")), default_timeout=60)
     app.query_params["view"] = view
     app.run()
@@ -190,6 +209,8 @@ def test_hand_entry_with_a_blank_cell_is_analysed(monkeypatch):
     monkeypatch.setattr(data_sources.st, "data_editor", filled_in)
     app = AppTest.from_file(str(repo_path("app.py")), default_timeout=60).run()
     app.radio(key="source").set_value(data_sources.MANUAL).run()
-    next(b for b in app.button if b.label == "Analyse").click().run()
+    app.text_input[0].set_value("Hill <b>Farm</b>")
+    next(b for b in app.button if b.label == "Show my birds").click().run()
     assert not app.exception
-    assert "How many birds died in week 2?" in " ".join(str(el.proto) for el in app.get("html"))
+    assert "Hill &lt;b&gt;Farm" in " ".join(str(el.proto) for el in app.get("html"))
+    assert "Week 2 not counted" in " ".join(str(el.proto) for el in app.get("html"))

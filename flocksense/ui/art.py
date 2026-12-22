@@ -5,6 +5,8 @@ Flat shapes, no text, so they read at a glance in any language.
 
 from __future__ import annotations
 
+import re
+
 from flocksense.ui.palette import INK
 
 _NS = 'xmlns="http://www.w3.org/2000/svg"'
@@ -45,9 +47,9 @@ def bird(age_days: int) -> str:
     return _CHICK if age_days <= CHICK_UNTIL_DAY else _BROILER
 
 
-def growth_scale(age_days: int, sale_age_days: int) -> float:
-    """How big to draw the bird: from 0.55 on day 0 to 1.0 on selling day."""
-    return 0.55 + 0.45 * min(age_days / sale_age_days, 1.0)
+def shadow(age_days: int) -> str:
+    """The same bird as a plain dark shape: a week that has not happened yet."""
+    return re.sub(r'(fill|stroke)="#[0-9A-F]{6}"', r'\1="#06402A"', bird(age_days))
 
 
 def _icon(body: str) -> str:
@@ -57,10 +59,14 @@ def _icon(body: str) -> str:
     )
 
 
-# A hanging scale, a hen's head, a feed sack.
+# A hanging scale, a calendar, a hen's head, a feed sack.
 SCALE = _icon(
     '<path d="M24 5v6"/><circle cx="24" cy="21" r="10"/><path d="M24 21l4-5"/>'
     '<path d="M24 31v4M10 35h28l-4 8H14z"/>'
+)
+CALENDAR = _icon(
+    '<rect x="8" y="11" width="32" height="30" rx="6"/><path d="M8 20h32M17 6v9M31 6v9"/>'
+    '<path d="M18 31l4 4 8-9"/>'
 )
 HEN = _icon(
     '<path d="M16 42c0-8-3-12-3-19a11 11 0 0 1 22 0l7 4-7 3c0 6 3 8 3 12"/>'

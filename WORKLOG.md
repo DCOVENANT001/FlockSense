@@ -287,6 +287,60 @@ my flock fine, and what should I do. The science is one tap behind it."
 
 ---
 
+## 2026-12-22: Step 10, growth first, and a real laptop layout
+
+**Why:** the owner pointed out that Step 9 opened with a missing death count, and was a
+phone column on a laptop. Neither says what FlockSense is about.
+
+**Built**
+- Main panel: today's weight, the gain since the last weighing, and a line-up of birds
+  from chick to selling day, sized by weight (`ui/lineup.py`).
+- Three tiles (selling day, birds alive, feed): beside the panel on a laptop, below it
+  on a phone. Inside pages keep a narrow, readable width.
+
+**Decisions**
+- **Replaces Step 9's "missing count comes first".** A gap is now a short note on the
+  birds tile. A real problem in the latest week shows as a strip above the panel.
+- **Shadows, not numbers, for weeks to come.** Their size borrows the normal weight;
+  only a real forecast gets a figure, otherwise "?".
+- **Growth and feed warnings need a known breed,** since "too small" means nothing
+  when we do not know what the bird should weigh.
+
+**Interview line:** "The first thing a farmer sees is their birds growing towards
+selling day, because that is the question FlockSense exists to answer."
+
+---
+
+## 2026-12-22: Step 11, the settings sheet
+
+**Built**
+- "More" is now "Settings": a narrow white sheet with one switch (Real farm, Practice,
+  Add files, Type in), "Save report" and "Save numbers". The week slider, forecast
+  method and weekly table are folded under "For experts".
+- The hand-entry form asks five plain questions. Flock and farm codes are filled in
+  behind the scenes, and the farm name typed in becomes the dashboard title.
+
+**Decisions**
+- **Friendly names on screen, ids in the data.** Practice flocks show as "Practice flock
+  1"; the flock menu is hidden when there is only one flock.
+- **The switch is a normal radio button, restyled,** so keyboards and screen readers
+  still work and one option is always chosen.
+- **Hand-entered breed now starts at "Not sure"** (it was Ross 308), so nobody gets a
+  breed comparison they did not ask for.
+
+---
+
+## 2026-12-22: Step 12, a readable weekly table
+
+- The raw metrics grid (`birds_alive_start`, `livability_pct`...) is replaced by "Week by
+  week": weight, feed, died, alive. Gaps say "not recorded"; after a missing death count
+  "alive" reads "or fewer". Every calculated metric is still in the "Save numbers" file.
+- The save buttons sit under the table they save.
+- **Practice is off the switch when this computer has real farm data.** It stays where
+  there is none, because the public web version has only practice flocks to show.
+
+---
+
 ## Open items (need the owner)
 
 1. Official breed-standard tables (Ross 308, Cobb 500), transcribed into

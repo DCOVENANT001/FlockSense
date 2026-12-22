@@ -1,6 +1,6 @@
 """The app's look: one stylesheet injected once per run.
 
-The rule for every screen: one message, few words, big numbers. Colours and the
+The rule for every screen: growth first, few words, big numbers. Colours and the
 font are also set in ``.streamlit/config.toml`` so Streamlit's own widgets match.
 """
 
@@ -13,37 +13,66 @@ from flocksense.ui import palette as p
 _CSS = f"""
 <style>
 header[data-testid="stHeader"] {{ display: none; }}
-.block-container {{ max-width: 480px; padding: 14px 16px 40px; }}
+.block-container {{ max-width: 1120px; padding: 14px 16px 40px; }}
 .block-container [data-testid="stVerticalBlock"] {{ gap: 10px; }}
 .fs-num {{ font-variant-numeric: tabular-nums; }}
 
-/* Home */
+/* Home. Phone first; the wide layout is in the media query below. */
 .fs-top {{ display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px;
-  font-size: 19px; color: {p.INK}; }}
+  font-size: 20px; color: {p.INK}; }}
 .fs-top b {{ font-weight: 700; }}
 .fs-top span {{ color: {p.MUTED}; font-size: 17px; }}
-.fs-hero {{ position: relative; height: 356px; border-radius: 32px; overflow: hidden;
-  padding: 26px 24px; box-sizing: border-box; color: #FFFFFF; }}
-.fs-hero.good {{ background: {p.GOOD}; }}
-.fs-hero.watch {{ background: {p.WATCH}; }}
-.fs-hero.bad {{ background: {p.BAD}; }}
-.fs-hero h1 {{ margin: 0; padding: 0; color: #FFFFFF; font-size: 37px; line-height: 1.04;
-  font-weight: 800; letter-spacing: -0.025em; text-wrap: balance; }}
-.fs-hero p {{ margin: 10px 0 0; font-size: 18px; line-height: 1.35; }}
-.fs-ground {{ position: absolute; left: 0; right: 0; bottom: 0; height: 58px;
-  background: rgba(0,0,0,.2); }}
-.fs-bird {{ position: absolute; right: 16px; bottom: 30px; }}
-.fs-dots {{ position: absolute; left: 24px; bottom: 24px; display: flex; gap: 7px; }}
-.fs-dots i {{ width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,.32); }}
-.fs-dots i.on {{ background: #FFFFFF; }}
-.fs-row {{ display: grid; grid-template-columns: 46px auto 1fr; align-items: center; gap: 0 14px;
-  min-height: 84px; box-sizing: border-box; padding: 12px 20px; border-radius: 26px;
-  color: {p.INK}; }}
-.fs-row .fs-icon {{ width: 44px; height: 44px; }}
-.fs-row b {{ font-size: 33px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }}
-.fs-row span {{ font-size: 17px; line-height: 1.2; text-align: right; }}
+.fs-hero {{ position: relative; height: 346px; border-radius: 30px; overflow: hidden;
+  padding: 22px 22px; box-sizing: border-box; color: #FFFFFF;
+  background: linear-gradient({p.PASTURE} calc(100% - 62px), {p.GOOD} calc(100% - 62px)); }}
+.fs-hero p {{ margin: 0; font-size: 18px; line-height: 1.3; }}
+.fs-hero h1 {{ margin: 2px 0 4px; padding: 0; color: #FFFFFF; font-size: 68px; line-height: 1;
+  font-weight: 800; letter-spacing: -0.04em; }}
+.fs-hero .fs-up {{ color: {p.WEIGHT}; font-weight: 700; font-size: 19px; }}
+.fs-line {{ position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex;
+  align-items: flex-end; gap: 5px; text-align: center; }}
+.fs-line div {{ flex: 1 1 0; min-width: 0; }}
+.fs-line img {{ display: block; width: 100%; }}
+.fs-line b, .fs-line span {{ display: block; font-size: 13px; white-space: nowrap; }}
+.fs-line b {{ font-weight: 700; margin-bottom: 4px; }}
+.fs-line span {{ margin-top: 12px; line-height: 20px; }}
+.fs-line em {{ display: none; font-style: normal; }}
+.fs-line .now b {{ color: {p.WEIGHT}; font-size: 16px; }}
+.fs-line .now span {{ background: {p.WEIGHT}; color: {p.INK}; font-weight: 700;
+  border-radius: 10px; }}
+.fs-warn {{ border-radius: 20px; padding: 13px 20px; color: #FFFFFF; font-size: 17px;
+  line-height: 1.35; background: {p.WATCH}; }}
+.fs-warn.bad {{ background: {p.BAD}; }}
+.fs-tile {{ display: grid; grid-template-columns: 42px auto minmax(0, 1fr); gap: 0 14px;
+  align-items: center; min-height: 84px; box-sizing: border-box; padding: 11px 18px;
+  border-radius: 24px; color: {p.INK}; }}
+.fs-tile .fs-icon {{ width: 40px; height: 40px; grid-row: 1 / 3; }}
+.fs-name {{ font-size: 16px; line-height: 1.2; align-self: end; white-space: nowrap; }}
+.fs-tile b {{ grid-column: 2; font-size: 31px; line-height: 1.1; font-weight: 800;
+  letter-spacing: -0.025em; white-space: nowrap; align-self: start; }}
+.fs-note {{ grid-column: 3; grid-row: 1 / 3; font-size: 15px; line-height: 1.25;
+  text-align: right; }}
+@media (min-width: 641px) {{
+  .block-container {{ padding-top: 22px; }}
+  .fs-top {{ font-size: 26px; }}
+  .fs-top span {{ font-size: 19px; }}
+  .fs-hero {{ height: 440px; padding: 28px 34px; }}
+  .fs-hero p {{ font-size: 21px; }}
+  .fs-hero h1 {{ font-size: 88px; }}
+  .fs-hero .fs-up {{ font-size: 23px; }}
+  .fs-line {{ left: 28px; right: 28px; gap: 12px; }}
+  .fs-line b, .fs-line span {{ font-size: 16px; }}
+  .fs-line em {{ display: inline; }}
+  .fs-line .now b {{ font-size: 21px; }}
+  .fs-tile {{ height: 140px; padding: 16px 24px; column-gap: 20px;
+    grid-template-columns: 52px minmax(0, 1fr); align-content: center; }}
+  .fs-tile .fs-icon {{ width: 52px; height: 52px; grid-row: 1 / 4; }}
+  .fs-tile b {{ font-size: 40px; }}
+  .fs-note {{ grid-column: 2; grid-row: 3; text-align: left; font-size: 16px; }}
+}}
 
 /* Subject pages */
+.st-key-page {{ max-width: 560px; margin: 0 auto; }}
 .fs-page {{ border-radius: 32px; padding: 24px; color: {p.INK}; }}
 .fs-page .fs-icon {{ width: 48px; height: 48px; display: block; }}
 .fs-page h1 {{ margin: 14px 0 0; padding: 0; font-size: 60px; line-height: 1; font-weight: 800;
@@ -81,14 +110,76 @@ header[data-testid="stHeader"] {{ display: none; }}
 [class*="st-key-tap_"] {{ position: absolute; inset: 0; z-index: 2; }}
 [class*="st-key-tap_"] div, [class*="st-key-tap_"] button {{ width: 100%; height: 100%; }}
 [class*="st-key-tap_"] button {{ opacity: 0; cursor: pointer; }}
-[class*="st-key-card_"]:active .fs-row, [class*="st-key-card_"]:active .fs-hero
+[class*="st-key-card_"]:active .fs-tile, [class*="st-key-card_"]:active .fs-hero
   {{ transform: scale(.985); }}
 [class*="st-key-card_"]:has(button:focus-visible) {{ outline: 3px solid {p.INK};
   outline-offset: 3px; border-radius: 28px; }}
 .st-key-back button {{ min-height: 48px; padding: 0 4px; color: {p.INK}; }}
 .st-key-back button p {{ font-size: 19px; font-weight: 700; }}
-.st-key-more {{ margin-top: 14px; }}
+
+/* Fold-out parts: a plain line of text, no box. */
 [data-testid="stExpander"] details {{ border: 0; background: transparent; }}
+[data-testid="stExpander"] summary {{ background: transparent !important;
+  border: 0 !important; min-height: 44px; }}
+[data-testid="stExpander"] summary p {{ font-size: 17px; font-weight: 600; }}
+
+[data-testid="stExpanderDetails"] {{ border: 0 !important; }}
+
+/* Settings: a narrow sheet of white space, with soft grey only on what you can touch. */
+.st-key-settings {{ max-width: 560px; margin: 10px auto 0; }}
+.st-key-settings > div > [data-testid="stExpander"] > details > summary {{ width: fit-content;
+  margin: 0 auto; }}
+.st-key-settings [data-testid="stExpanderDetails"] [data-testid="stExpander"] summary,
+.st-key-settings [data-testid="stExpanderDetails"] [data-testid="stExpanderDetails"] {{
+  padding-left: 0; padding-right: 0; }}
+.st-key-settings [data-testid="stWidgetLabel"] p {{ font-size: 17px; font-weight: 600; }}
+.st-key-settings [data-testid="stExpanderDetails"] > [data-testid="stVerticalBlock"] {{
+  gap: 20px; }}
+.st-key-settings [data-testid="stSelectbox"] [role="group"],
+.st-key-settings [data-testid="stDownloadButton"] button {{ min-height: 50px; border: 0;
+  border-radius: 14px; background: {p.TOUCH}; }}
+.st-key-settings [data-testid="stSelectbox"] input {{ font-size: 17px; }}
+.st-key-settings [data-testid="stTextInputRootElement"],
+.st-key-settings [data-testid="stNumberInputContainer"],
+.st-key-settings [data-testid="stDateInputField"],
+.st-key-settings [data-testid="stFileUploaderDropzone"] {{ min-height: 50px; border: 0;
+  border-radius: 14px; background: {p.TOUCH}; }}
+.st-key-settings [data-testid="stTextInputRootElement"] input,
+.st-key-settings [data-testid="stNumberInputContainer"] input,
+.st-key-settings [data-testid="stDateInputField"] [role="group"] {{ font-size: 17px; }}
+.st-key-settings [data-testid="stFormSubmitButton"] button {{ min-height: 54px;
+  border-radius: 16px; }}
+.st-key-settings [data-testid="stFormSubmitButton"] button p {{ font-size: 18px;
+  font-weight: 700; }}
+.st-key-settings [data-testid="stDownloadButton"] button p {{ font-size: 17px; font-weight: 600; }}
+.st-key-settings [data-testid="stDownloadButton"] button:hover {{ background: {p.HAIRLINE}; }}
+.fs-weeks h2 {{ margin: 0 0 4px; padding: 0; font-size: 17px; font-weight: 600; }}
+.fs-weeks table {{ width: 100%; margin: 0; border-collapse: collapse; table-layout: fixed;
+  color: {p.INK}; }}
+.fs-weeks th, .fs-weeks td {{ border: 0; padding: 14px 0 14px 8px; text-align: right;
+  font-size: 17px; line-height: 1.2; font-weight: 500; vertical-align: middle; }}
+.fs-weeks tbody tr {{ border-top: 1px solid {p.HAIRLINE}; }}
+.fs-weeks thead th {{ padding-top: 8px; padding-bottom: 8px; font-size: 14px;
+  color: {p.MUTED}; }}
+.fs-weeks tr > :first-child {{ width: 15%; padding-left: 0; text-align: left; }}
+.fs-weeks tbody th {{ font-weight: 700; }}
+.fs-weeks td.gap {{ font-size: 14px; color: {p.MUTED}; }}
+.st-key-source, .st-key-source [data-testid="stRadio"] {{ width: 100%; }}
+.st-key-source [data-testid="stRadioGroup"] {{ display: grid; grid-auto-flow: column;
+  grid-auto-columns: 1fr; gap: 0; width: 100%; box-sizing: border-box; padding: 4px;
+  border-radius: 16px; background: {p.TOUCH}; }}
+.st-key-source [data-testid="stRadioOption"] {{ display: flex; width: 100%; min-height: 44px;
+  margin: 0;
+  padding: 0; justify-content: center; align-items: center; border-radius: 12px;
+  cursor: pointer; }}
+.st-key-source [data-testid="stRadioOption"] > div > div:first-child {{ display: none; }}
+.st-key-source [data-testid="stRadioOption"] p {{ font-size: clamp(14px, 4vw, 16px);
+  white-space: nowrap; }}
+.st-key-source [data-testid="stRadioOption"][data-selected] {{ background: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(20,36,28,.16); }}
+.st-key-source [data-testid="stRadioOption"][data-selected] p {{ font-weight: 700; }}
+.st-key-source [data-testid="stRadioOption"]:has(input:focus-visible) {{
+  outline: 3px solid {p.GOOD}; }}
 </style>
 """
 

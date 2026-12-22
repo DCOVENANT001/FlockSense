@@ -1,11 +1,13 @@
 """Plain-words text, the SVG charts and the HTML helpers (no Streamlit needed)."""
 
+import re
+
 import pandas as pd
 import pytest
 
 from flocksense.analysis import analyse_flock
 from flocksense.predict import Method
-from flocksense.ui import art, html, palette, svg, words
+from flocksense.ui import art, html, lineup, palette, svg, words
 from flocksense.ui.words import Tone, View
 
 
@@ -37,27 +39,42 @@ def test_day_month_has_no_leading_zero():
     assert words.day_month(pd.Timestamp("2025-09-01")) == "1 Sep"
 
 
-def test_status_is_calm_when_nothing_is_wrong(healthy):
-    status = words.status(healthy)
-    assert (status.title, status.tone) == ("Your birds are doing well.", Tone.GOOD)
-    assert "on selling day" in status.line
+def test_growth_comes_with_the_gain_since_the_last_weighing(healthy):
+    assert words.growth(healthy) == ("Each bird weighs", "1.30 kg", "Up 0.50 kg in one week")
 
 
-def test_status_on_selling_day_says_ready(flock_factory):
-    flock = flock_factory([0.18, 0.45, 0.90, 1.45, 2.05, 2.65])
-    assert words.status(analyse_flock(flock)).line == "They are ready to sell."
+def test_growth_says_when_the_last_weighing_is_old(flock_factory):
+    lead, value, change = words.growth(analyse_flock(flock_factory([0.15, None, 0.80, None])))
+    assert (lead, value) == ("Each bird weighed, in week 3", "0.80 kg")
+    assert change == "Up 0.65 kg in 2 weeks"
 
 
-def test_status_shows_the_latest_problem_and_links_to_its_page(flock_factory):
+def test_sale_tile_gives_the_expected_weight_then_ready(healthy, flock_factory):
+    assert words.sale_tile(healthy) == (words.kg(healthy.prediction.point_kg), "each, in 14 days")
+    finished = analyse_flock(flock_factory([0.18, 0.45, 0.90, 1.45, 2.05, 2.65]))
+    assert words.sale_tile(finished) == ("Today", "They have reached selling age.")
+
+
+def test_warning_shows_the_latest_problem_and_links_to_its_page(flock_factory):
     flock = flock_factory([0.15, 0.40, 0.80, 1.30], deaths=[0, 0, 0, 60])  # 6% in week 4
-    status = words.status(analyse_flock(flock))
-    assert status.title == "Too many birds died this week."
-    assert (status.tone, status.view) == (Tone.BAD, View.BIRDS)
+    problem = words.warning(analyse_flock(flock))
+    assert problem.title == "Too many birds died this week."
+    assert (problem.tone, problem.view) == (Tone.BAD, View.BIRDS)
 
 
-def test_status_ignores_a_problem_that_has_passed(flock_factory):
+def test_no_warning_when_well_or_when_the_problem_has_passed(healthy, flock_factory):
+    assert words.warning(healthy) is None
     flock = flock_factory([0.15, 0.40, 0.80, 1.30], deaths=[30, 1, 1, 1])
-    assert words.status(analyse_flock(flock)).tone is Tone.GOOD
+    assert words.warning(analyse_flock(flock)) is None
+
+
+def test_lineup_runs_from_chick_to_selling_day(healthy):
+    steps = lineup.build(healthy)
+    assert [s.label for s in steps] == ["Wk 1", "Wk 2", "Wk 3", "Now", "Wk 5", "Sell"]
+    assert [s.weight for s in steps[:4]] == ["0.15", "0.40", "0.80", "1.30"]
+    assert steps[4].weight == ""  # a week to come has a shadow, never a number
+    assert steps[5].weight == f"{healthy.prediction.point_kg:.2f}"
+    assert [s.size for s in steps] == sorted(s.size for s in steps)
 
 
 def test_days_to_sale_counts_from_the_last_record(healthy):
@@ -85,7 +102,6 @@ def test_user_text_is_escaped():
     assert "<script>" not in page and "&lt;script&gt;" in page and "&amp; sons" in page
 
 
-def test_the_bird_grows_with_the_flock():
+def test_the_bird_changes_with_age_and_has_a_plain_shadow():
     assert art.bird(7) != art.bird(28)
-    scales = [art.growth_scale(day, 42) for day in (0, 21, 42, 60)]
-    assert scales == sorted(scales) and scales[-1] == 1.0
+    assert set(re.findall("#[0-9A-F]{6}", art.shadow(28))) == {"#06402A"}

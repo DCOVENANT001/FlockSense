@@ -9,8 +9,9 @@ from __future__ import annotations
 import base64
 from html import escape as esc
 
-from flocksense.ui import palette
-from flocksense.ui.words import Status
+from flocksense.ui import art, palette
+from flocksense.ui.lineup import Stage, Step
+from flocksense.ui.words import NOT_RECORDED, Problem, WeekRow
 
 
 def image(svg_markup: str, alt: str = "", cls: str = "fs-chart", style: str = "") -> str:
@@ -26,26 +27,33 @@ def top_bar(name: str, week: int) -> str:
     return f'<div class="fs-top"><b>{esc(name)}</b><span>Week {week}</span></div>'
 
 
-def hero(status: Status, week: int, sale_week: int, bird: str, scale: float) -> str:
-    """The big panel: one sentence, one line, the bird, and how far along the flock is."""
-    dots = "".join(
-        '<i class="on"></i>' if w <= week else "<i></i>" for w in range(1, sale_week + 1)
-    )
+def hero(lead: str, value: str, change: str, steps: list[Step]) -> str:
+    """The main panel: today's weight above the flock's life, chick to selling day."""
+    birds = ""
+    for step in steps:
+        draw = art.shadow if step.stage is Stage.AHEAD else art.bird
+        birds += (
+            f'<div class="{step.stage.value}" style="flex-grow:{step.size:.3f}">'
+            f"<b>{esc(step.weight)}</b>{image(draw(step.age_days), cls='')}"
+            f"<span>{esc(step.label).replace('Wk ', '<em>Wk </em>')}</span></div>"
+        )
     return (
-        f'<div class="fs-hero {status.tone.value}"><h1>{esc(status.title)}</h1>'
-        f"<p>{esc(status.line)}</p>"
-        f'<div class="fs-ground"></div>'
-        f"{image(bird, cls='fs-bird', style=f'width:{scale * 62:.0f}%')}"
-        f'<div class="fs-dots" role="img" aria-label="Week {week} of {sale_week}">{dots}</div>'
-        "</div>"
+        f'<div class="fs-hero"><p>{esc(lead)}</p><h1 class="fs-num">{esc(value)}</h1>'
+        f'<p class="fs-up">{esc(change)}</p>'
+        f'<div class="fs-line fs-num">{birds}</div></div>'
     )
 
 
-def row(icon: str, value: str, name: str, colour: str) -> str:
-    """One home row: icon, big number, a few words."""
+def warning(w: Problem) -> str:
+    return f'<div class="fs-warn {w.tone.value}"><b>{esc(w.title)}</b> {esc(w.line)}</div>'
+
+
+def tile(icon: str, name: str, value: str, note: str, colour: str) -> str:
+    """One home tile: what it is, the number, and a few words."""
     return (
-        f'<div class="fs-row" style="background:{colour}">{image(icon, cls="fs-icon")}'
-        f'<b class="fs-num">{esc(value)}</b><span>{esc(name)}</span></div>'
+        f'<div class="fs-tile" style="background:{colour}">{image(icon, cls="fs-icon")}'
+        f'<span class="fs-name">{esc(name)}</span><b class="fs-num">{esc(value)}</b>'
+        f'<span class="fs-note">{esc(note)}</span></div>'
     )
 
 
@@ -54,6 +62,26 @@ def page_top(icon: str, value: str, name: str, colour: str) -> str:
     return (
         f'<div class="fs-page" style="background:{colour}">{image(icon, cls="fs-icon")}'
         f'<h1 class="fs-num">{esc(value)}</h1><p>{esc(name)}</p></div>'
+    )
+
+
+def week_table(rows: list[WeekRow], feed_heading: str) -> str:
+    """The farmer's records, one line per week, with every gap named as a gap."""
+
+    def cell(value: str) -> str:
+        return f"<td>{esc(value)}</td>" if value else f'<td class="gap">{NOT_RECORDED}</td>'
+
+    head = "".join(
+        f'<th scope="col">{n}</th>' for n in ("Week", "Weight", feed_heading, "Died", "Alive")
+    )
+    body = "".join(
+        f'<tr><th scope="row">{r.week}</th>'
+        f"{''.join(cell(v) for v in (r.weight, r.feed, r.died, r.alive))}</tr>"
+        for r in rows
+    )
+    return (
+        '<div class="fs-weeks"><h2>Week by week</h2><table class="fs-num">'
+        f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"
     )
 
 

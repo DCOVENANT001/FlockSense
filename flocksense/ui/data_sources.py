@@ -18,25 +18,30 @@ from flocksense.predict import ResidualCalibration
 from flocksense.schemas import Breed, DataValidationError
 from flocksense.synthetic import SYNTHETIC_FILE_PREFIX
 
-DEMO = "Practice flocks (synthetic)"
-UPLOAD = "Upload my CSV files"
-MANUAL = "Enter records by hand"
-LOCAL_REAL = "Real farm data on this computer"
+# The labels on the "Whose birds?" switch: one or two words each, so they fit a phone.
+LOCAL_REAL = "Real farm"
+DEMO = "Practice"
+UPLOAD = "Add files"
+MANUAL = "Type in"
 
+_BREED_NAMES = {
+    Breed.UNKNOWN.value: "Not sure",
+    Breed.ROSS_308.value: "Ross 308",
+    Breed.COBB_500.value: "Cobb 500",
+}
+
+_MANUAL_FLOCK_ID = "MY_FLOCK"
 _MANUAL_RESULT = "manual_dataset"  # session key for the last analysed hand entry
 
 
 def available_sources() -> list[str]:
-    """Data sources to offer. Local real data only appears where the files exist."""
-    sources = [DEMO, UPLOAD, MANUAL]
-    if (repo_path(get_settings().paths.real_dir) / "flocks.csv").exists():
-        sources.append(LOCAL_REAL)
-    return sources
+    """Data sources to offer; the app opens on the first one.
 
-
-def default_source(sources: list[str]) -> str:
-    """Open on the real farm when this computer has one; otherwise on practice flocks."""
-    return LOCAL_REAL if LOCAL_REAL in sources else DEMO
+    Practice flocks are only a stand-in: they are offered where there is no real
+    farm data (such as the public web version), which would otherwise open empty.
+    """
+    has_real = (repo_path(get_settings().paths.real_dir) / "flocks.csv").exists()
+    return [LOCAL_REAL if has_real else DEMO, UPLOAD, MANUAL]
 
 
 @st.cache_resource
@@ -61,7 +66,7 @@ def template_downloads() -> None:
     for column, name in zip((col1, col2), ("flocks", "weekly_records"), strict=True):
         path = folder / f"{name}_template.csv"
         column.download_button(
-            f"Template: {name}.csv",
+            f"Get blank {name.replace('_', ' ')}",
             path.read_bytes(),
             file_name=f"{name}.csv",
             mime="text/csv",
@@ -70,10 +75,10 @@ def template_downloads() -> None:
 
 
 def upload_dataset() -> Dataset | None:
-    st.caption("Upload both files. Download the templates if you need them.")
+    st.caption("Get the two blank files, fill them in, then add them here.")
     template_downloads()
-    flocks_file = st.file_uploader("flocks.csv", type="csv", key="flocks_upload")
-    weekly_file = st.file_uploader("weekly_records.csv", type="csv", key="weekly_upload")
+    flocks_file = st.file_uploader("Your flocks file", type="csv", key="flocks_upload")
+    weekly_file = st.file_uploader("Your weekly records file", type="csv", key="weekly_upload")
     if not (flocks_file and weekly_file):
         return None
     try:
@@ -88,19 +93,19 @@ def upload_dataset() -> Dataset | None:
 def manual_dataset() -> Dataset | None:
     """A form for one flock: details first, then a week-by-week table."""
     default_weeks = get_settings().defaults.target_sale_age_days // 7
-    with st.form("manual_entry"):
-        col1, col2 = st.columns(2)
-        flock_id = col1.text_input("Flock name", value="MY_FLOCK")
-        farm_code = col2.text_input("Farm code (no real names)", value="FARM_X")
-        breed = col1.selectbox("Breed", [b.value for b in Breed])
-        start = col2.date_input("Date chicks were placed", value=date.today())
-        chicks = col1.number_input("Chicks placed", min_value=1, value=500, step=1)
-        sale_age = col2.number_input(
-            "Planned sale age (days)", min_value=7, max_value=84, value=default_weeks * 7, step=7
+    with st.form("manual_entry", border=False):
+        farm_name = st.text_input("Farm name", placeholder="My farm")
+        left, right = st.columns(2)  # one pair of columns per row keeps the boxes level
+        chicks = left.number_input("How many chicks", min_value=1, value=500, step=1)
+        breed = right.selectbox("Breed", list(_BREED_NAMES), format_func=_BREED_NAMES.get)
+        left, right = st.columns(2)
+        start = left.date_input("Day the chicks came", value=date.today(), format="DD/MM/YYYY")
+        sale_age = right.number_input(
+            "Sell at (days old)", min_value=7, max_value=84, value=default_weeks * 7, step=7
         )
         st.caption(
-            "One row per week. Leave a cell empty if it was not recorded; type 0 only for zero. "
-            "Delete rows for weeks that have not happened yet."
+            "One row for each week. Leave a box empty if you did not write it down. "
+            "Type 0 only if it was really zero."
         )
         blank = pd.DataFrame(
             {
@@ -112,22 +117,37 @@ def manual_dataset() -> Dataset | None:
             }
         )
         weekly = st.data_editor(
-            blank, num_rows="dynamic", width="stretch", hide_index=True, key="manual_weeks"
+            blank,
+            num_rows="dynamic",
+            width="stretch",
+            hide_index=True,
+            placeholder="",
+            key="manual_weeks",
+            column_config={
+                "week": st.column_config.NumberColumn("Week", width="small"),
+                "avg_weight_kg": st.column_config.NumberColumn("Weight, kg"),
+                "feed_kg": st.column_config.NumberColumn("Feed, kg"),
+                "deaths": st.column_config.NumberColumn("Died"),
+                "notes": st.column_config.TextColumn("Notes"),
+            },
         )
-        submitted = st.form_submit_button("Analyse", width="stretch")
+        submitted = st.form_submit_button("Show my birds", type="primary", width="stretch")
     if not submitted:
         # Keep the last good entry so tapping around the app does not lose it.
         return st.session_state.get(_MANUAL_RESULT)
 
-    weekly = weekly.dropna(subset=["feed_kg", "deaths"], how="all").assign(flock_id=flock_id)
+    weekly = weekly.dropna(subset=["feed_kg", "deaths"], how="all").assign(
+        flock_id=_MANUAL_FLOCK_ID
+    )
     if weekly.empty:
         st.error("Fill in feed and deaths for at least one week.")
         return None
     flocks = pd.DataFrame(
         [
             {
-                "flock_id": flock_id,
-                "farm_code": farm_code,
+                "flock_id": _MANUAL_FLOCK_ID,
+                "farm_code": "MY_FARM",
+                "farm_name": farm_name.strip() or "My farm",
                 "breed": breed,
                 "start_date": start.isoformat(),
                 "chicks_placed": chicks,

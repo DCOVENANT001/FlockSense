@@ -179,15 +179,21 @@ Thresholds live in `config.yaml`.
 | Growth lag | weight < 90% of standard (high severity < 80%) | "Birds are growing slowly: in week 4 they weighed 0.95 kg, 84% of the 1.13 kg expected…" |
 | Feed efficiency | FCR > standard-implied FCR × 1.10 | "Feed is not turning into weight well in week 5: 1.95 kg of feed per kg of bird, against about 1.62…" |
 
-### 5.5 The app: one glance, then one tap
+### 5.5 The app: growth first, everything else one tap away
 
-Home fits a phone without scrolling: one sentence (what is going on and what to do),
-a bird that grows with the flock, and three numbers: weight, birds alive, feed. The
-big panel's colour is the message: green is fine, orange means do something, red
-means act now. Tapping a number opens one short page with a picture and a "Do this"
-list. Sums, methods and assumptions sit under "How we know"; changing flock,
-downloads and settings sit under "More". A missing death count is asked for before
-the app will say all is well. The wording is generated from the analysis by
+Home answers the project's question at a glance: how big are my birds, are they
+growing, and what will they weigh on selling day. The main panel shows today's
+average weight and the gain since the last weighing above a line-up of the flock's
+life, one bird per week, drawn to scale by weight (`flocksense/ui/lineup.py`). Weeks
+to come are shadows; only recorded or forecast weights get a number. Three tiles
+follow: selling day, birds alive, feed eaten. They sit beside the panel on a laptop
+and under it on a phone, with no scrolling on either. A coloured strip appears only
+when the latest week has a problem to act on.
+
+Tapping anything opens one short page with a picture and a "Do this" list. Sums,
+methods and assumptions sit under "How we know"; changing flock, downloads and
+settings sit in a closed "Settings" sheet,
+with model choices folded under "For experts". The wording is generated from the analysis by
 `flocksense/ui/words.py`, which is unit-tested, so text and numbers cannot disagree.
 
 ## 6. Validation design (`flocksense/validate.py`)
