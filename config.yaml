@@ -16,6 +16,12 @@ defaults:
   # backtest (see figures/backtest_summary.md); currently curve scaling.
   app_method: curve_scaling
 
+# Values farmers did not record. They are ASSUMPTIONS, shown on screen next to
+# every number that uses them. Replace them when the farmer confirms.
+assumptions:
+  feed_bag_kg: 25.0          # ASSUMED size of one feed bag
+  chick_weight_kg: 0.040     # ASSUMED weight of a day-old chick (about 40 g)
+
 alerts:
   mortality:
     # Rule A: weekly deaths above this % of the birds alive at the start of the week.

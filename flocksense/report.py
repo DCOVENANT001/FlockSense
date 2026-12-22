@@ -13,6 +13,7 @@ from fpdf import FPDF
 
 from flocksense.analysis import FlockAnalysis
 from flocksense.predict import METHOD_LABELS
+from flocksense.ui.words import assumptions
 
 _REPORT_COLUMNS = {
     "week": "Week",
@@ -28,7 +29,17 @@ _REPORT_COLUMNS = {
 
 
 def _latin1(text: str) -> str:
-    replacements = {"≥": ">=", "≤": "<=", "–": "-", "—": "-", "×": "x", "’": "'", "→": "->"}
+    replacements = {
+        "“": '"',
+        "”": '"',
+        "≥": ">=",
+        "≤": "<=",
+        "–": "-",
+        "—": "-",
+        "×": "x",
+        "’": "'",
+        "→": "->",
+    }
     for old, new in replacements.items():
         text = text.replace(old, new)
     return text.encode("latin-1", "replace").decode("latin-1")
@@ -36,19 +47,56 @@ def _latin1(text: str) -> str:
 
 def headline(analysis: FlockAnalysis) -> dict[str, str]:
     """The headline numbers as display strings (shared by the app and the reports)."""
-    p, s = analysis.prediction, analysis.summary
+    s, flock = analysis.summary, analysis.flock
+    farm = ", ".join(x for x in (flock.farm_name, flock.location) if x)
+    known = " (known deaths only)" if analysis.weeks_without_deaths else ""
     return {
         "Data": "SYNTHETIC (demo, not a real farm)"
         if analysis.flock.is_synthetic
-        else "Farm records",
+        else f"Real farm data{': ' + farm if farm else ''}",
         "Flock": analysis.flock.flock_id,
         "Farm": analysis.flock.farm_code,
         "Breed": analysis.flock.breed.value,
         "Chicks placed": f"{analysis.flock.chicks_placed:,}",
         "Records up to": f"week {s['week']}",
-        "Birds alive": f"{s['birds_alive']:,}",
-        "Mortality": f"{s['cum_mortality_pct']:.1f}%",
-        "FCR": "not weighed yet" if s["fcr"] is None else f"{s['fcr']:.2f} (week {s['fcr_week']})",
+        "Birds alive": f"{s['birds_alive']:,}{known}",
+        "Mortality": f"{s['cum_mortality_pct']:.1f}%{known}",
+        "FCR": "not enough records"
+        if s["fcr"] is None
+        else f"{s['fcr']:.2f} (week {s['fcr_week']})",
+        **_estimate_lines(analysis),
+        **_forecast_lines(analysis),
+        "Breed standard": analysis.standard.source
+        + ("" if analysis.breed_confirmed else " (reference only, breed not confirmed)"),
+        **({"Assumptions": " ".join(notes)} if (notes := assumptions(analysis)) else {}),
+        **({"Notes on records": flock.data_notes} if flock.data_notes else {}),
+    }
+
+
+def _estimate_lines(analysis: FlockAnalysis) -> dict[str, str]:
+    lines = {}
+    if e := analysis.feed_estimate:
+        reference = "" if e.reference_fcr is None else f"; reference {e.reference_fcr:.2f}"
+        lines["FCR (estimate)"] = (
+            f"{e.fcr:.2f} to day {e.age_days}, from {e.bags:g} bags of an assumed {e.bag_kg:g} kg"
+            f"{reference}"
+        )
+    if analysis.weight_spreads:
+        w = analysis.weight_spreads[-1]
+        lines["Weight spread"] = (
+            f"week {w.week}: highest minus lowest {w.spread_kg:.2f} kg, "
+            f"{w.pct_of_avg:.0f}% of average (not a CV)"
+        )
+    return lines
+
+
+def _forecast_lines(analysis: FlockAnalysis) -> dict[str, str]:
+    p = analysis.prediction
+    if p is None:
+        return {
+            "Predicted sale weight": f"Need more weeks of data. {analysis.no_forecast_reason or ''}"
+        }
+    return {
         "Predicted sale weight": (
             f"{p.point_kg:.2f} kg (90% interval {p.lo_kg:.2f} to {p.hi_kg:.2f}) "
             f"at {p.target_age_days} days, from records up to week {p.cutoff_week}"
@@ -56,7 +104,6 @@ def headline(analysis: FlockAnalysis) -> dict[str, str]:
         "Forecast method": METHOD_LABELS[p.method]
         + (f" (fallback: {p.fallback_reason})" if p.used_fallback else ""),
         "Forecast notes": " ".join(p.notes) or "-",
-        "Breed standard": analysis.standard.source,
     }
 
 
@@ -78,7 +125,7 @@ def report_csv(analysis: FlockAnalysis) -> bytes:
 
 def _format_cell(column: str, value) -> str:
     if pd.isna(value):
-        return "-"
+        return "not recorded" if column in {"deaths", "avg_weight_kg"} else "-"
     if column in {"week", "birds_alive", "deaths"}:
         return f"{int(value):,}"
     if column in {"epef", "pct_of_standard", "cum_mortality_pct"}:

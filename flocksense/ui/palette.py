@@ -1,16 +1,19 @@
-"""The app's colours, in one place (Apple-style greys, one blue, one orange)."""
+"""The app's colours. Few and strong: each has one job, so colour carries meaning."""
 
-INK = "#1D1D1F"  # main text
-BODY = "#424245"  # paragraph text
-MUTED = "#6E6E73"  # labels
-FAINT = "#86868B"  # chart labels
-LINE = "#D2D2D7"  # borders, future weeks
-HAIRLINE = "#E8E8ED"  # grid lines
-NORMAL = "#AEAEB2"  # the breed's normal curve
-BAR = "#C7C7CC"  # ordinary bars
-PAGE = "#F5F5F7"  # page background
-BLUE = "#0071E3"  # your birds / links
-ORANGE = "#FF9500"  # forecast and warnings
-GREEN_TEXT, GREEN_BG = "#1A7F37", "#E3F4E8"
-AMBER_TEXT, AMBER_BG = "#C25E00", "#FFF1E0"
-RED_TEXT, RED_BG = "#C4161C", "#FDE8E8"
+INK = "#14241C"  # text
+MUTED = "#5C6B63"  # small labels
+HAIRLINE = "#E4EAE6"  # grid lines
+GUIDE = "#9AA8A0"  # the breed's normal curve
+BAR = "#C3CEC8"  # ordinary bars
+
+# The big panel's colour is the message.
+GOOD = "#0B5A3C"  # all is well
+WATCH = "#A84B00"  # something to do
+BAD = "#A8201A"  # act now
+
+# One colour per subject, on the home row and on its page.
+WEIGHT = "#FFD65C"
+BIRDS = "#BFE6D0"
+FEED = "#F6CFAE"
+
+FORECAST = "#F08A00"  # where the weight is heading; weeks with many deaths

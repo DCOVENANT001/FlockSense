@@ -1,4 +1,4 @@
-"""Explains the sale-weight guess and why it is a range."""
+"""Weight: how heavy the birds are now, and what to expect on selling day."""
 
 from __future__ import annotations
 
@@ -6,85 +6,84 @@ import streamlit as st
 
 from flocksense.analysis import FlockAnalysis
 from flocksense.predict import METHOD_LABELS
+from flocksense.ui import art, palette, svg, words
 from flocksense.ui import html as h
-from flocksense.ui import words
-from flocksense.ui.views.common import footer
+from flocksense.ui.views.common import how_we_know
+from flocksense.ui.words import Tone
 
 
-def _compare_with_normal(a: FlockAnalysis) -> str:
-    p, standard = a.prediction, a.standard
-    if not standard.min_age <= p.target_age_days <= standard.max_age:
-        return ""
-    normal = float(standard.weight_at(p.target_age_days))
-    diff = (p.point_kg / normal - 1) * 100
-    where = "about normal" if abs(diff) < 2 else ("above normal" if diff > 0 else "below normal")
-    return (
-        f" Normal for this breed on day {p.target_age_days} is about {normal:.2f} kg, "
-        f"so {p.point_kg:.2f} kg is {where}."
+def _selling_day(a: FlockAnalysis) -> str:
+    p = a.prediction
+    if p is None:
+        return h.section(
+            "On selling day",
+            '<p class="fs-say">Need more weeks of data</p>',
+            h.para("It is too early to say. Weigh them again next week."),
+        )
+    days = words.days_to_sale(a)
+    when = f"in {words.days_word(days)}" if days else "today"
+    return h.section(
+        "On selling day",
+        f'<p class="fs-say fs-num">About {p.point_kg:.2f} kg</p>',
+        h.para(f"That is {when}. It could be {p.lo_kg:.2f} to {p.hi_kg:.2f} kg."),
     )
 
 
-def _for_experts(a: FlockAnalysis) -> None:
+def _compared(a: FlockAnalysis, pct: float) -> str:
+    if not a.breed_confirmed:
+        return f"{words.REFERENCE_ONLY}."
+    phrase = words.size_verdict(pct).phrase
+    return f"{phrase} {'size' if phrase == 'About normal' else 'than normal'} for their age."
+
+
+def _workings(a: FlockAnalysis) -> list[str]:
+    lines = [
+        f"Week {int(r.week)}: {r.avg_weight_kg:.2f} kg, "
+        f"{r.pct_of_standard:.0f}% of the normal line."
+        for r in a.metrics[a.metrics["pct_of_standard"].notna()].itertuples()
+    ]
+    lines += [
+        f"Week {w.week}: heaviest minus lightest is {w.spread_kg:.2f} kg, {w.pct_of_avg:.0f}% of "
+        "the average. It uses only two birds, so it is a rough sign."
+        for w in a.weight_spreads
+    ]
     p = a.prediction
-    with st.expander("Details for experts"):
-        st.markdown(
-            f"Method: **{METHOD_LABELS[p.method]}**, using {p.n_points_used} weighing(s) up to "
-            f"week {p.cutoff_week}. The range is a 90% prediction interval."
-        )
-        if p.used_fallback:
-            st.markdown(f"{METHOD_LABELS[p.requested_method]} was not used: {p.fallback_reason}")
-        for note in p.notes:
-            st.caption(note)
+    if p is None:
+        return [*lines, a.no_forecast_reason or ""]
+    lines.append(words.method_in_words(a))
+    lines.append(f"Method: {METHOD_LABELS[p.method]}. The range is a 90% prediction interval.")
+    if p.used_fallback:
+        lines.append(f"{METHOD_LABELS[p.requested_method]} was not used: {p.fallback_reason}")
+    return [*lines, *p.notes]
 
 
 def render(a: FlockAnalysis) -> None:
-    p = a.prediction
-    days = words.days_to_sale(a)
-    when = f"That is on day {p.target_age_days}, in {days} days." if days else "It is selling day."
-    st.html(
-        h.explainer_top(
-            "Weight on selling day",
-            f"Each bird should weigh about {p.point_kg:.2f} kg when you sell.",
-            f"{when} It could be a little lower or higher: anywhere from {p.lo_kg:.2f} "
-            f"to {p.hi_kg:.2f} kg.",
-        )
+    row = words.latest_weighed(a)
+    value, name = words.weight_row(a)
+    st.html(h.page_top(art.SCALE, value, name, palette.WEIGHT))
+    if row is None:
+        st.html(h.todo("Weigh about 20 birds.", "Write down the average."))
+        how_we_know(a, *_workings(a))
+        return
+
+    chart = h.image(svg.weight_chart(a), "Weight by age, next to normal")
+    parts = h.section(
+        "Growing",
+        chart,
+        h.key(forecast=a.prediction is not None),
+        h.para(_compared(a, row["pct_of_standard"])),
     )
-    st.html(
-        h.card(
-            '<div class="fs-label"><span>Weight of one bird on selling day</span></div>',
-            f'<div><span class="fs-big fs-num">{p.point_kg:.2f} kg</span>'
-            f'<span class="fs-unit">best guess</span></div>',
-            h.range_bar(p.lo_kg, p.point_kg, p.hi_kg),
-            f'<div class="fs-label fs-num"><span>{p.lo_kg:.2f} kg · low end</span>'
-            f"<span>{p.hi_kg:.2f} kg · high end</span></div>",
-        )
+    parts += _selling_day(a)
+    if a.weight_spreads:
+        w = a.weight_spreads[-1]
+        bird = art.bird(w.week * 7)
+        parts += h.section("Small and big", h.three_birds(w.low_kg, w.avg_kg, w.high_kg, bird))
+    small = a.breed_confirmed and words.size_verdict(row["pct_of_standard"]).tone is not Tone.GOOD
+    parts += h.todo(
+        "Check feed, water and warmth." if small else "Weigh them again next week.",
+        "Make sure small birds can reach feed."
+        if a.breed_confirmed
+        else "Ask the seller which breed they are.",
     )
-    fallback = (
-        " The growth-curve method could not be used for this flock yet, so we used this one."
-        if p.used_fallback
-        else ""
-    )
-    st.html(
-        h.card(
-            "<h2>Why is there a range?</h2>",
-            h.para(
-                "Nobody can know the exact weight early. Birds can eat less on hot days, or get "
-                "sick. So we give a best guess and a low-to-high range."
-            ),
-            h.para("Most of the time, the real weight lands inside the blue part."),
-        )
-        + h.card(
-            "<h2>How we worked it out</h2>",
-            h.para(words.method_in_words(a) + fallback + _compare_with_normal(a)),
-        )
-        + h.steps(
-            [
-                "Keep weighing a few birds every week. Each weigh-in makes the guess better.",
-                f"Use the low end ({p.lo_kg:.2f} kg) when you plan money with a buyer, so you "
-                "are not caught short.",
-                "If the guess drops from one week to the next, look at feed, water and heat first.",
-            ]
-        )
-    )
-    _for_experts(a)
-    footer(a)
+    st.html(parts)
+    how_we_know(a, *_workings(a))

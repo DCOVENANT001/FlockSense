@@ -9,6 +9,7 @@ Rules:
   alive at the start of the week, **or** > ``trailing_mean_multiplier`` × the
   mean weekly deaths of all earlier weeks (only when deaths ≥
   ``min_deaths_for_trailing_rule``, so 2 deaths after a week of 0 is not a spike).
+  A week whose deaths were not recorded raises nothing and is left out of the mean.
 - **Growth lag**: weighed weight < ``pct_of_standard_threshold`` % of the breed
   standard at that age.
 - **Feed efficiency**: FCR > standard-implied FCR × ``fcr_ratio_threshold``,
@@ -56,9 +57,9 @@ class Alert:
 def mortality_alerts(metrics: pd.DataFrame, cfg: AlertsConfig) -> list[Alert]:
     """Mortality-spike alerts, one per affected week."""
     rules = cfg.mortality
-    trailing_mean = metrics["deaths"].expanding().mean().shift(1)
+    trailing_mean = metrics["deaths"].astype(float).expanding().mean().shift(1)
     alerts = []
-    for i, row in metrics.iterrows():
+    for i, row in metrics[metrics["deaths"].notna()].iterrows():
         deaths, pct = int(row["deaths"]), float(row["weekly_mortality_pct"])
         above_pct = pct > rules.pct_of_alive_threshold
         prior = trailing_mean[i]

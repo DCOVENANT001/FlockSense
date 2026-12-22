@@ -15,7 +15,7 @@ from flocksense.config import get_settings
 from flocksense.dataset import Dataset, dataset_from_frames, load_dataset_dir, read_raw_csv
 from flocksense.paths import repo_path
 from flocksense.predict import ResidualCalibration
-from flocksense.schemas import WEEKLY_COLUMNS, Breed, DataValidationError
+from flocksense.schemas import Breed, DataValidationError
 from flocksense.synthetic import SYNTHETIC_FILE_PREFIX
 
 DEMO = "Practice flocks (synthetic)"
@@ -32,6 +32,11 @@ def available_sources() -> list[str]:
     if (repo_path(get_settings().paths.real_dir) / "flocks.csv").exists():
         sources.append(LOCAL_REAL)
     return sources
+
+
+def default_source(sources: list[str]) -> str:
+    """Open on the real farm when this computer has one; otherwise on practice flocks."""
+    return LOCAL_REAL if LOCAL_REAL in sources else DEMO
 
 
 @st.cache_resource
@@ -94,7 +99,7 @@ def manual_dataset() -> Dataset | None:
             "Planned sale age (days)", min_value=7, max_value=84, value=default_weeks * 7, step=7
         )
         st.caption(
-            "One row per week. Leave the weight empty if you did not weigh. "
+            "One row per week. Leave a cell empty if it was not recorded; type 0 only for zero. "
             "Delete rows for weeks that have not happened yet."
         )
         blank = pd.DataFrame(
@@ -132,7 +137,7 @@ def manual_dataset() -> Dataset | None:
         ]
     )
     try:
-        dataset = dataset_from_frames(flocks, weekly[list(WEEKLY_COLUMNS)])
+        dataset = dataset_from_frames(flocks, weekly)
     except DataValidationError as error:
         show_validation_error(error)
         return None

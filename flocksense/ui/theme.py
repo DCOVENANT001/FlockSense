@@ -1,8 +1,7 @@
 """The app's look: one stylesheet injected once per run.
 
-Colours and the Inter font are also set in ``.streamlit/config.toml`` so that
-Streamlit's own widgets match. This file styles the custom cards and makes a
-whole card tappable (see ``nav.tap_card``).
+The rule for every screen: one message, few words, big numbers. Colours and the
+font are also set in ``.streamlit/config.toml`` so Streamlit's own widgets match.
 """
 
 from __future__ import annotations
@@ -13,86 +12,83 @@ from flocksense.ui import palette as p
 
 _CSS = f"""
 <style>
-.block-container {{ padding-top: 4rem; padding-bottom: 4rem; }}
-.fs-num {{ font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }}
+header[data-testid="stHeader"] {{ display: none; }}
+.block-container {{ max-width: 480px; padding: 14px 16px 40px; }}
+.block-container [data-testid="stVerticalBlock"] {{ gap: 10px; }}
+.fs-num {{ font-variant-numeric: tabular-nums; }}
 
-/* Header */
-.fs-top {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 12px; }}
-.fs-brand {{ display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; }}
-.fs-pill {{ font-size: 13px; font-weight: 500; color: {p.MUTED}; background: {p.HAIRLINE};
-  padding: 6px 12px; border-radius: 999px; }}
-.fs-kicker {{ margin: 0; font-size: 15px; font-weight: 500; color: {p.MUTED}; }}
-.fs-h1 {{ margin: 4px 0 0; font-size: clamp(32px, 7vw, 44px); line-height: 1.1; font-weight: 700;
-  letter-spacing: -0.025em; color: {p.INK}; }}
-.fs-lede {{ margin: 8px 0 0; font-size: 17px; line-height: 1.5; color: {p.BODY}; }}
+/* Home */
+.fs-top {{ display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px;
+  font-size: 19px; color: {p.INK}; }}
+.fs-top b {{ font-weight: 700; }}
+.fs-top span {{ color: {p.MUTED}; font-size: 17px; }}
+.fs-hero {{ position: relative; height: 356px; border-radius: 32px; overflow: hidden;
+  padding: 26px 24px; box-sizing: border-box; color: #FFFFFF; }}
+.fs-hero.good {{ background: {p.GOOD}; }}
+.fs-hero.watch {{ background: {p.WATCH}; }}
+.fs-hero.bad {{ background: {p.BAD}; }}
+.fs-hero h1 {{ margin: 0; padding: 0; color: #FFFFFF; font-size: 37px; line-height: 1.04;
+  font-weight: 800; letter-spacing: -0.025em; text-wrap: balance; }}
+.fs-hero p {{ margin: 10px 0 0; font-size: 18px; line-height: 1.35; }}
+.fs-ground {{ position: absolute; left: 0; right: 0; bottom: 0; height: 58px;
+  background: rgba(0,0,0,.2); }}
+.fs-bird {{ position: absolute; right: 16px; bottom: 30px; }}
+.fs-dots {{ position: absolute; left: 24px; bottom: 24px; display: flex; gap: 7px; }}
+.fs-dots i {{ width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,.32); }}
+.fs-dots i.on {{ background: #FFFFFF; }}
+.fs-row {{ display: grid; grid-template-columns: 46px auto 1fr; align-items: center; gap: 0 14px;
+  min-height: 84px; box-sizing: border-box; padding: 12px 20px; border-radius: 26px;
+  color: {p.INK}; }}
+.fs-row .fs-icon {{ width: 44px; height: 44px; }}
+.fs-row b {{ font-size: 33px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }}
+.fs-row span {{ font-size: 17px; line-height: 1.2; text-align: right; }}
 
-/* Cards */
-.fs-card {{ background: #FFFFFF; border-radius: 22px; padding: 24px; display: flex;
-  flex-direction: column; gap: 12px; color: {p.INK}; transition: box-shadow .2s, transform .2s; }}
-.fs-card h2 {{ margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }}
-.fs-card p {{ margin: 0; font-size: 16px; line-height: 1.55; color: {p.BODY}; }}
-.fs-label {{ display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  font-size: 15px; font-weight: 600; color: {p.MUTED}; }}
-.fs-more {{ font-size: 14px; font-weight: 500; color: {p.BLUE}; white-space: nowrap; }}
-.fs-big {{ font-size: clamp(48px, 13vw, 72px); line-height: 1; font-weight: 700; }}
-.fs-mid {{ font-size: 44px; line-height: 1; font-weight: 700; }}
-.fs-unit {{ font-size: 22px; font-weight: 600; color: {p.MUTED}; margin-left: 6px; }}
-.fs-small {{ font-size: 14px !important; color: {p.MUTED} !important; }}
-.fs-stats {{ display: flex; flex-wrap: wrap; gap: 12px 28px; }}
-.fs-stat {{ display: flex; flex-direction: column; gap: 2px; min-width: 120px; }}
-.fs-stat b {{ font-size: 32px; font-weight: 700; }}
-.fs-stat span {{ font-size: 14px; color: {p.MUTED}; }}
+/* Subject pages */
+.fs-page {{ border-radius: 32px; padding: 24px; color: {p.INK}; }}
+.fs-page .fs-icon {{ width: 48px; height: 48px; display: block; }}
+.fs-page h1 {{ margin: 14px 0 0; padding: 0; font-size: 60px; line-height: 1; font-weight: 800;
+  letter-spacing: -0.035em; }}
+.fs-page p {{ margin: 8px 0 0; font-size: 20px; line-height: 1.3; }}
+.fs-sec {{ padding: 18px 4px 4px; color: {p.INK}; }}
+.fs-sec h2 {{ margin: 0 0 10px; padding: 0; font-size: 24px; font-weight: 700;
+  letter-spacing: -0.015em; }}
+.fs-sec p {{ margin: 8px 0 0; font-size: 17px; line-height: 1.45; }}
+.fs-sec .fs-say {{ font-size: 40px; line-height: 1.05; font-weight: 800; margin: 0;
+  letter-spacing: -0.025em; }}
 .fs-chart {{ width: 100%; height: auto; display: block; }}
-.fs-legend {{ display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: {p.BODY}; }}
-.fs-legend span {{ display: inline-flex; align-items: center; gap: 6px; }}
-.fs-legend i {{ display: inline-block; }}
-.fs-logo {{ width: 28px; height: 28px; display: block; }}
-@media (max-width: 480px) {{
-  .fs-more-text {{ display: none; }}
-  .fs-more {{ font-size: 22px; color: {p.NORMAL}; }}
-}}
-.fs-chip {{ align-self: flex-start; font-size: 13px; font-weight: 600; padding: 6px 10px;
-  border-radius: 999px; }}
-.fs-chip.good {{ color: {p.GREEN_TEXT}; background: {p.GREEN_BG}; }}
-.fs-chip.watch {{ color: {p.AMBER_TEXT}; background: {p.AMBER_BG}; }}
-.fs-chip.bad {{ color: {p.RED_TEXT}; background: {p.RED_BG}; }}
-.fs-range {{ position: relative; height: 10px; background: #F0F0F3; border-radius: 999px;
-  margin-top: 4px; }}
-.fs-range i {{ position: absolute; top: 0; bottom: 0; background: #CDE3FB; border-radius: 999px; }}
-.fs-range b {{ position: absolute; top: -4px; width: 18px; height: 18px; margin-left: -9px;
-  border-radius: 999px; background: {p.BLUE}; border: 3px solid #FFFFFF; box-sizing: border-box; }}
+.fs-key {{ display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 15px; }}
+.fs-key span {{ display: inline-flex; align-items: center; gap: 7px; }}
+.fs-key i {{ width: 20px; }}
+.fs-todo {{ margin: 0; padding: 0; list-style: none; counter-reset: n; }}
+.fs-todo li {{ counter-increment: n; display: flex; align-items: center; gap: 14px;
+  margin: 0 !important; padding: 9px 0 !important; font-size: 18px; line-height: 1.3; }}
+.fs-todo li::before {{ content: counter(n); flex: none; width: 36px; height: 36px; display: grid;
+  place-items: center; border-radius: 50%; background: {p.INK}; color: #FFFFFF; font-weight: 700; }}
+.fs-list {{ margin: 0; padding-left: 18px; font-size: 16px; line-height: 1.45; color: {p.INK}; }}
+.fs-list li {{ margin: 0 0 7px; }}
+.fs-three {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: end;
+  text-align: center; background: {p.GOOD}; color: #FFFFFF; border-radius: 26px;
+  padding: 18px 12px; }}
+.fs-three img {{ display: block; margin: 0 auto 8px; }}
+.fs-three b, .fs-three span {{ display: block; }}
+.fs-three b {{ font-size: 19px; }}
+.fs-three span {{ font-size: 15px; }}
+.fs-bar {{ display: grid; grid-template-columns: 1fr auto; font-size: 17px; margin-top: 10px; }}
+.fs-bar i {{ grid-column: 1 / -1; height: 26px; border-radius: 9px; margin-top: 5px; }}
 
-/* Rows: "Things to check", week-by-week lists, "What you can do" */
-.fs-row {{ display: flex; align-items: center; gap: 14px; padding: 12px 0; }}
-.fs-row + .fs-row {{ border-top: 1px solid #F0F0F3; }}
-.fs-row .fs-text {{ flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }}
-.fs-row strong {{ font-size: 15px; font-weight: 600; }}
-.fs-row .fs-text span {{ font-size: 14px; line-height: 1.45; color: {p.BODY}; }}
-.fs-dot {{ flex: none; width: 28px; height: 28px; border-radius: 999px; display: flex;
-  align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }}
-.fs-dot.watch {{ background: {p.AMBER_BG}; color: {p.AMBER_TEXT}; }}
-.fs-dot.bad {{ background: {p.RED_BG}; color: {p.RED_TEXT}; }}
-.fs-dot.step {{ width: 24px; height: 24px; font-size: 13px; background: #E8F1FD; color: {p.BLUE}; }}
-.fs-chev {{ flex: none; color: {p.NORMAL}; font-size: 22px; line-height: 1; }}
-.fs-bar {{ position: relative; height: 12px; background: #F0F0F3; border-radius: 999px; }}
-.fs-bar i {{ position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }}
-.fs-bar u {{ position: absolute; top: -4px; bottom: -4px; width: 2px; background: {p.INK}; }}
-.fs-h2 {{ margin: 12px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }}
-.fs-tight {{ padding: 8px 20px; }}
-.fs-foot {{ font-size: 13px; line-height: 1.5; color: {p.MUTED}; margin: 0; }}
-
-/* A tappable card: an invisible full-size button laid over the card. */
+/* A tappable block: an invisible full-size button laid over it. */
 [class*="st-key-card_"] {{ position: relative; }}
 [class*="st-key-tap_"] {{ position: absolute; inset: 0; z-index: 2; }}
 [class*="st-key-tap_"] div, [class*="st-key-tap_"] button {{ width: 100%; height: 100%; }}
 [class*="st-key-tap_"] button {{ opacity: 0; cursor: pointer; }}
-[class*="st-key-card_"]:hover .fs-card {{ box-shadow: 0 6px 24px rgba(0,0,0,.08);
-  transform: translateY(-2px); }}
-[class*="st-key-card_"]:has(button:focus-visible) .fs-card {{ outline: 3px solid {p.BLUE};
-  outline-offset: 3px; }}
-.st-key-back button {{ padding-left: 0; color: {p.BLUE}; min-height: 44px; }}
-.st-key-back button p {{ font-size: 17px; font-weight: 500; }}
+[class*="st-key-card_"]:active .fs-row, [class*="st-key-card_"]:active .fs-hero
+  {{ transform: scale(.985); }}
+[class*="st-key-card_"]:has(button:focus-visible) {{ outline: 3px solid {p.INK};
+  outline-offset: 3px; border-radius: 28px; }}
+.st-key-back button {{ min-height: 48px; padding: 0 4px; color: {p.INK}; }}
+.st-key-back button p {{ font-size: 19px; font-weight: 700; }}
+.st-key-more {{ margin-top: 14px; }}
+[data-testid="stExpander"] details {{ border: 0; background: transparent; }}
 </style>
 """
 

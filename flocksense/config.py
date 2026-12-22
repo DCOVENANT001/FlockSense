@@ -37,6 +37,11 @@ class DefaultsConfig(_Strict):
     app_method: Literal["curve_scaling", "gompertz"]
 
 
+class AssumptionsConfig(_Strict):
+    feed_bag_kg: float = Field(gt=0, le=100)
+    chick_weight_kg: float = Field(gt=0, lt=0.1)
+
+
 class MortalityAlertConfig(_Strict):
     pct_of_alive_threshold: float = Field(gt=0)
     trailing_mean_multiplier: float = Field(gt=1)
@@ -126,6 +131,7 @@ class Settings(_Strict):
 
     paths: PathsConfig
     defaults: DefaultsConfig
+    assumptions: AssumptionsConfig
     alerts: AlertsConfig
     prediction: PredictionConfig
     backtest: BacktestConfig

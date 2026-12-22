@@ -1,4 +1,4 @@
-"""Explains feed used per kg of growth, and where extra feed went."""
+"""Feed: how much they ate, and how much it takes to grow 1 kg of bird."""
 
 from __future__ import annotations
 
@@ -7,85 +7,58 @@ import streamlit as st
 from flocksense.alerts import AlertType
 from flocksense.analysis import FlockAnalysis
 from flocksense.schemas import DAYS_PER_WEEK
+from flocksense.ui import art, palette, words
 from flocksense.ui import html as h
-from flocksense.ui import palette, words
-from flocksense.ui.views.common import footer
+from flocksense.ui.views.common import how_we_know
 
 
-def _bar(name: str, value: float, longest: float, colour: str) -> str:
-    return (
-        f'<div style="display:flex;align-items:center;gap:14px;font-size:17px">'
-        f'<span style="width:92px;flex:none;font-weight:600">{name}</span>'
-        f'<span style="flex:1;min-width:0"><span style="display:block;height:28px;'
-        f'width:{value / longest * 100:.1f}%;background:{colour};border-radius:8px"></span></span>'
-        f'<strong class="fs-num" style="flex:none;white-space:nowrap">{value:.2f} kg</strong></div>'
-    )
+def _to_grow_one_kg(yours: float, normal: float | None, note: str) -> str:
+    longest = max(yours, normal or 0)
+    bars = h.bar("Your birds", yours, longest, palette.GOOD)
+    if normal is not None:
+        bars += h.bar("Normal", normal, longest, palette.BAR)
+    return h.section("Feed to grow 1 kg of bird", bars, h.para(note))
 
 
-def _where_it_started(a: FlockAnalysis) -> str:
-    weeks = sorted({x.week for x in a.alerts if x.type is AlertType.FEED_EFFICIENCY})
-    lines = []
-    for week in weeks:
-        row = a.metrics.loc[a.metrics["week"] == week].iloc[0]
-        normal = words.expected_fcr(a, row["age_days"])
-        lines.append(
-            f"In week {week} the birds used {row['fcr']:.2f} kg of feed for each kg they grew. "
-            f"Normal is about {normal:.2f} kg."
-        )
-    if not lines:
-        return ""
-    lines.append("Feed spilled on the floor or gone bad often causes this.")
-    return h.card("<h2>Weeks that used too much feed</h2>", h.para(" ".join(lines)))
+def _estimate_workings(a: FlockAnalysis) -> list[str]:
+    e, at_most = a.feed_estimate, " (at most)" if a.weeks_without_deaths else ""
+    return [
+        f"Feed: {e.bags:g} bags × {e.bag_kg:g} kg = {e.feed_kg:.0f} kg.",
+        f"Growth: {e.birds} birds{at_most} × {e.avg_weight_kg:.3f} kg, minus "
+        f"{a.flock.chicks_placed} chicks × {e.chick_weight_kg * 1000:.0f} g = {e.gain_kg:.1f} kg.",
+        f"{e.feed_kg:.0f} ÷ {e.gain_kg:.1f} = {e.fcr:.2f}, an estimate up to day {e.age_days}.",
+        "More deaths than we know of would make it higher." if at_most else "",
+    ]
+
+
+def _measured_workings(a: FlockAnalysis) -> list[str]:
+    high = [x.week for x in a.alerts if x.type is AlertType.FEED_EFFICIENCY]
+    used = words.and_list([str(w) for w in high]) if high else ""
+    return [
+        "All the feed so far, divided by the weight of the birds alive.",
+        f"Too much feed for the growth in week {used}." if high else "",
+    ]
 
 
 def render(a: FlockAnalysis) -> None:
-    s = a.summary
-    normal = None if s["fcr"] is None else words.expected_fcr(a, s["fcr_week"] * DAYS_PER_WEEK)
-    if normal is None:
-        st.html(
-            h.explainer_top(
-                "Feed",
-                "Weigh a few birds to see how well they use feed.",
-                f"Each bird has eaten {s['cum_feed_per_bird_kg']:.2f} kg of feed so far. "
-                "With a weight we can tell how much of it turned into meat.",
-            )
-        )
-        footer(a)
-        return
-
-    fcr = s["fcr"]
-    verdict = words.feed_verdict(fcr, normal)
-    longest = max(fcr, normal)
-    st.html(
-        h.explainer_top(
-            "Feed",
-            verdict.phrase,
-            f"They need {fcr:.2f} kg of feed to grow 1 kg. Normal is about {normal:.2f} kg. "
-            "Less is better, because feed costs money.",
-        )
-    )
-    st.html(
-        h.card(
-            '<div class="fs-label"><span>Feed used to grow 1 kg of bird</span></div>',
-            _bar("Your birds", fcr, longest, palette.BLUE),
-            _bar("Normal", normal, longest, palette.BAR),
-            h.para("Shorter bar is better: less feed for the same growth.", True),
-        )
-        + h.card(
-            "<h2>In simple words</h2>",
-            h.para(
-                f"For every 1 kg your birds grew, they ate {fcr:.2f} kg of feed. Normal birds of "
-                f"this age eat about {normal:.2f} kg."
-            ),
-            h.para(f"Each bird has eaten {s['cum_feed_per_bird_kg']:.2f} kg of feed so far."),
-        )
-        + _where_it_started(a)
-        + h.steps(
-            [
-                "Raise feeders to the height of the birds' backs so they spill less.",
-                "Throw out wet or mouldy feed and keep bags dry.",
-                "Weigh the feed you give each week so the numbers stay right.",
-            ]
-        )
-    )
-    footer(a)
+    s, e = a.summary, a.feed_estimate
+    value, name = words.feed_row(a)
+    st.html(h.page_top(art.SACK, value, name, palette.FEED))
+    if e:
+        note = f"Estimate, if one bag is {e.bag_kg:g} kg. Less is better."
+        if not a.breed_confirmed:
+            note += f" {words.REFERENCE_ONLY}."
+        body = _to_grow_one_kg(e.fcr, e.reference_fcr, note)
+        steps = ("Tell us the weight on the feed bag.", "Count the bags every week.")
+        workings = _estimate_workings(a)
+    elif s["fcr"] is not None:
+        normal = words.expected_fcr(a, s["fcr_week"] * DAYS_PER_WEEK)
+        verdict = words.feed_verdict(s["fcr"], normal).phrase if normal else ""
+        body = _to_grow_one_kg(s["fcr"], normal, f"{verdict} Less is better.".strip())
+        steps = ("Do not let feed spill.", "Keep feed bags dry.")
+        workings = _measured_workings(a)
+    else:
+        body, workings = "", ["We need weight, feed and deaths for every week to work this out."]
+        steps = ("Weigh the birds.", "Write down feed and deaths every week.")
+    st.html(body + h.todo(*steps))
+    how_we_know(a, *workings)

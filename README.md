@@ -10,9 +10,11 @@ interval, and explainable early warnings.**
 > ⚠️ **Status (December 2026).** All results below come from **synthetic** flocks,
 > and the breed standards are **placeholders** until the official tables are
 > transcribed. They check that the pipeline works; they are not evidence about
-> real farms. Real-farm results will be added in §7 as they become available.
+> real farms. The first real flock is still growing (§7.2).
 
 ---
+
+Thanks to GK's Farm for sharing their flock records.
 
 ## 1. Summary
 
@@ -65,15 +67,15 @@ Farmers provide only chicks placed, age, feed used, average weight and deaths.
 
 | File | Key columns |
 |---|---|
-| `flocks.csv` | `flock_id`, `farm_code` (anonymised), `breed` (`ross_308`, `cobb_500`, `unknown`), `start_date`, `chicks_placed`, `target_sale_age_days` (default 42), `is_synthetic` |
-| `weekly_records.csv` | `flock_id`, `week` (age = week × 7 days), `avg_weight_kg` (optional), `feed_kg` (whole flock, that week), `deaths`, `notes` |
+| `flocks.csv` | `flock_id`, `farm_code`, `breed` (`ross_308`, `cobb_500`, `unknown` or blank), `start_date`, `chicks_placed`, `target_sale_age_days` (default 42), `is_synthetic`; optional `farm_name`, `location`, `start_date_confirmed`, `data_notes` |
+| `weekly_records.csv` | `flock_id`, `week` (age = week × 7 days), `avg_weight_kg`, `min_weight_kg`, `max_weight_kg`, `deaths`, `feed_kg` (whole flock, that week) **or** `cum_feed_bags` (total since day 0), `notes` |
 | `breed_standards/<breed>.csv` | `age_days`, `body_weight_kg`, `cum_feed_kg_per_bird`, `source`, `source_year` |
 
 All uploads are validated with pydantic (`flocksense/schemas.py`). Every
 problem is reported at once, in plain English, with the spreadsheet row number,
 for example _"Row 4, column 'deaths' must be 0 or more (you entered '-2')."_
-A missing weight is allowed; a missing **week** is not, because cumulative
-feed needs every week.
+A blank cell means "not recorded" and is never read as zero; a missing **week**
+is rejected.
 
 ### 4.2 Sources, consent and anonymisation
 
@@ -81,20 +83,32 @@ feed needs every week.
 |---|---|---|
 | Synthetic flocks (40) | Generated, seeded, labelled `synthetic` everywhere | `data/synthetic/` (committed) |
 | Breed standards | **PLACEHOLDER** values pending official Aviagen Ross 308 and Cobb-Vantress Cobb 500 tables | `data/breed_standards/` |
-| Real flock(s) | FARM_A, anonymised, used with the farmer's consent | `data/real/` (**gitignored**, never committed) |
+| Real flock | GK's Farm, Nigeria (one flock, still growing) | `data/real/` (**gitignored**, never committed) |
 
 Real records never enter git; CI fails if any file under `data/real/` other
-than its README is tracked. Farms are identified only by codes such as `FARM_A`.
+than its README is tracked. A farm is named only if it agreed to be; otherwise
+it gets a code.
 
 ### 4.3 Gaps and missingness
 
 - Farmers skip weighings. Weight-based metrics are computed only for weighed
   weeks; nothing is interpolated.
+- **Deaths not recorded** stay missing. Birds alive is then "at most", from the
+  known deaths, and any metric that would be biased (measured FCR, EPEF) is blank.
+- **Feed counted in bags** is a running total and is never split into weeks. It
+  gives an *estimated* cumulative FCR (`flocksense/estimates.py`):
+  `bags × bag size ÷ (birds alive × average weight − chicks placed × chick weight)`.
+  Bag size (25 kg) and chick weight (40 g) are assumptions in `config.yaml`, shown
+  on screen. Estimates never raise alerts.
+- **Highest and lowest weights** give a spread (highest − lowest, also as % of the
+  average). It is not a CV, which would need every bird's weight.
 - Average weight comes from a small sample on a farm scale, so it carries
   sampling and scale error.
 - Dead birds are not weighed (see §8).
 - Breed is sometimes unknown; those flocks are benchmarked against the mean of
-  the available standards, and the app says so.
+  the available standards, labelled "reference only". They get a sale forecast only
+  from a growth curve fitted to at least three of their own weighings; before that
+  the app says "need more weeks of data".
 
 ## 5. Methods
 
@@ -165,17 +179,16 @@ Thresholds live in `config.yaml`.
 | Growth lag | weight < 90% of standard (high severity < 80%) | "Birds are growing slowly: in week 4 they weighed 0.95 kg, 84% of the 1.13 kg expected…" |
 | Feed efficiency | FCR > standard-implied FCR × 1.10 | "Feed is not turning into weight well in week 5: 1.95 kg of feed per kg of bird, against about 1.62…" |
 
-### 5.5 The app: the answer first, the explanation one tap away
+### 5.5 The app: one glance, then one tap
 
-The home screen shows a few big numbers in everyday words: the weight on
-selling day with its likely range, size compared with normal ("8% bigger"),
-birds alive and lost ("about 5 in every 100"), feed needed to grow 1 kg, and a
-short "Things to check" list made from the alert rules. Tapping any box opens a
-plain-words page for it: one sentence with the answer, a simple picture, why
-it matters, and a numbered "What you can do" list. Technical detail (method,
-interval type, fallback reasons) sits under "Details for experts". All of the
-wording is generated from the analysis by `flocksense/ui/words.py`, which is
-unit-tested, so the text can never disagree with the numbers.
+Home fits a phone without scrolling: one sentence (what is going on and what to do),
+a bird that grows with the flock, and three numbers: weight, birds alive, feed. The
+big panel's colour is the message: green is fine, orange means do something, red
+means act now. Tapping a number opens one short page with a picture and a "Do this"
+list. Sums, methods and assumptions sit under "How we know"; changing flock,
+downloads and settings sit under "More". A missing death count is asked for before
+the app will say all is well. The wording is generated from the analysis by
+`flocksense/ui/words.py`, which is unit-tested, so text and numbers cannot disagree.
 
 ## 6. Validation design (`flocksense/validate.py`)
 
@@ -231,8 +244,8 @@ default lives in `config.yaml` so it can follow the evidence.
 
 ### 7.2 Real flocks
 
-_Pending: FARM_A (one flock). With n = 1, results will be reported as a single
-case study, not as an accuracy estimate._
+_In progress: one flock from GK's Farm, not yet at selling age. With n = 1, results
+will be reported as a single case study, not as an accuracy estimate._
 
 ## 8. Limitations
 

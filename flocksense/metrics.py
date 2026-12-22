@@ -13,6 +13,10 @@ Conventions (each is a choice that must be defended, so it is stated here):
   so the feed those birds ate counts as input while their weight is missing from
   the output. This *inflates* FCR slightly compared with a "mortality-corrected"
   FCR, most of all in flocks with high or late mortality.
+- **Deaths that were not recorded stay missing.** From that week on,
+  ``birds_alive``, livability and cumulative mortality use the *known* deaths
+  only, so ``birds_alive`` is the most there can be. Metrics that would silently
+  be wrong because of it (feed per bird, live weight, FCR, EPEF) are ``NaN``.
 - Metrics that need a weight (ADG, FCR, EPEF) are only computed for weeks in
   which the birds were weighed; other weeks are ``NaN``, never guessed.
 """
@@ -145,26 +149,29 @@ def compute_weekly_metrics(weekly: pd.DataFrame, chicks_placed: int) -> pd.DataF
         {
             "week": frame["week"].astype(int),
             "age_days": frame["week"].astype(int) * DAYS_PER_WEEK,
-            "deaths": frame["deaths"].astype(int),
+            "deaths": frame["deaths"].astype("Int64"),
             "feed_kg": frame["feed_kg"].astype(float),
             "avg_weight_kg": frame["avg_weight_kg"].astype(float),
         }
     )
 
-    out["birds_alive"] = birds_alive(out["deaths"], chicks_placed)
-    out["birds_alive_start"] = out["birds_alive"] + out["deaths"]
+    deaths = out["deaths"].astype(float)
+    known = deaths.fillna(0).astype(int)
+    complete = deaths.notna().cummin()  # False from the first unrecorded week onwards
+    out["birds_alive"] = birds_alive(known, chicks_placed)
+    out["birds_alive_start"] = out["birds_alive"] + known
     out["livability_pct"] = livability_pct(out["birds_alive"], chicks_placed)
-    out["weekly_mortality_pct"] = weekly_mortality_pct(out["deaths"], out["birds_alive_start"])
-    out["cum_mortality_pct"] = cumulative_mortality_pct(out["deaths"], chicks_placed)
+    out["weekly_mortality_pct"] = weekly_mortality_pct(deaths, out["birds_alive_start"])
+    out["cum_mortality_pct"] = cumulative_mortality_pct(known, chicks_placed)
 
-    out["cum_feed_kg"] = out["feed_kg"].cumsum()
+    out["cum_feed_kg"] = out["feed_kg"].cumsum(skipna=False)
     out["avg_birds_alive"] = average_birds_alive(out["birds_alive_start"], out["birds_alive"])
     out["cum_feed_per_bird_kg"] = cumulative_feed_per_bird_kg(
         out["cum_feed_kg"], out["avg_birds_alive"]
-    )
+    ).where(complete)
 
     out["adg_g_per_day"] = average_daily_gain_g(out)
-    out["total_live_weight_kg"] = out["birds_alive"] * out["avg_weight_kg"]
+    out["total_live_weight_kg"] = (out["birds_alive"] * out["avg_weight_kg"]).where(complete)
     out["fcr"] = feed_conversion_ratio(out["cum_feed_kg"], out["total_live_weight_kg"])
     out["epef"] = european_production_efficiency_factor(
         out["livability_pct"], out["avg_weight_kg"], out["age_days"], out["fcr"]
@@ -182,11 +189,12 @@ def latest_summary(metrics: pd.DataFrame) -> dict[str, float | int | None]:
     last = metrics.iloc[-1]
     weighed = metrics[metrics["fcr"].notna()]
     last_weighed = weighed.iloc[-1] if not weighed.empty else None
+    feed_per_bird = last["cum_feed_per_bird_kg"]
     return {
         "week": int(last["week"]),
         "birds_alive": int(last["birds_alive"]),
         "cum_mortality_pct": float(last["cum_mortality_pct"]),
-        "cum_feed_per_bird_kg": float(last["cum_feed_per_bird_kg"]),
+        "cum_feed_per_bird_kg": None if pd.isna(feed_per_bird) else float(feed_per_bird),
         "fcr": None if last_weighed is None else float(last_weighed["fcr"]),
         "fcr_week": None if last_weighed is None else int(last_weighed["week"]),
     }

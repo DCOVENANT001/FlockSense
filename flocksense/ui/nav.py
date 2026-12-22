@@ -38,4 +38,4 @@ def tap_card(key: str, html: str, view: View, label: str) -> None:
 
 
 def back_link() -> None:
-    st.button("‹ Back to my flock", key="back", type="tertiary", on_click=go_to, args=(View.HOME,))
+    st.button("‹ Back", key="back", type="tertiary", on_click=go_to, args=(View.HOME,))

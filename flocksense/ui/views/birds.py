@@ -1,4 +1,4 @@
-"""Explains birds alive, birds that died, and which weeks were flagged."""
+"""Birds: how many are alive, and when the others died."""
 
 from __future__ import annotations
 
@@ -6,72 +6,49 @@ import streamlit as st
 
 from flocksense.alerts import AlertType
 from flocksense.analysis import FlockAnalysis
+from flocksense.ui import art, palette, svg, words
 from flocksense.ui import html as h
-from flocksense.ui import palette, words
-from flocksense.ui.views.common import footer
+from flocksense.ui.views.common import how_we_know
 
 
-def _week_rows(a: FlockAnalysis, flagged: set[int]) -> str:
-    tallest = max(int(a.metrics["deaths"].max()), 1)
-    rows = []
-    for r in a.metrics.itertuples():
-        colour = palette.ORANGE if r.week in flagged else palette.BAR
-        width = max(r.deaths / tallest * 100, 2)
-        rows.append(
-            f'<div class="fs-row"><strong style="width:64px;flex:none">Week {r.week}</strong>'
-            f'<span style="flex:1;min-width:0;display:flex;align-items:center;gap:10px">'
-            f'<span style="flex:1;max-width:140px"><span style="display:block;height:12px;'
-            f'width:{width:.0f}%;border-radius:999px;background:{colour}"></span></span>'
-            f'<span class="fs-num">{r.deaths} died</span></span>'
-            f'<span class="fs-small fs-num">{r.birds_alive:,} left</span></div>'
-        )
-    return "".join(rows)
-
-
-def _flagged_sentence(flagged: list[int]) -> str:
-    if not flagged:
-        return "No week has had more deaths than usual."
-    names = " and ".join(f"week {w}" for w in flagged)
-    verb, pronoun = ("was", "it is") if len(flagged) == 1 else ("were", "they are")
-    return f"{names.capitalize()} {verb} higher than we like, so {pronoun} flagged."
+def _workings(a: FlockAnalysis) -> list[str]:
+    s, at_most = a.summary, " at most" if a.weeks_without_deaths else ""
+    noted = a.flock.weekly[a.flock.weekly["notes"].notna()]
+    return [
+        f"{a.flock.chicks_placed:,} chicks on day 0, {s['birds_alive']:,} alive{at_most}: "
+        f"{100 - s['cum_mortality_pct']:.0f}%{at_most}.",
+        *(f"Week {r.week} note: {r.notes}" for r in noted.itertuples()),
+    ]
 
 
 def render(a: FlockAnalysis) -> None:
-    s, placed = a.summary, a.flock.chicks_placed
-    lost = placed - s["birds_alive"]
-    flagged = sorted({x.week for x in a.alerts if x.type is AlertType.MORTALITY_SPIKE})
+    s = a.summary
+    missing = words.missing_deaths(a)
+    value, _ = words.birds_row(a)
+    lost = a.flock.chicks_placed - s["birds_alive"]
+    most = "At most. " if missing else ""
     st.html(
-        h.explainer_top(
-            "Birds alive and birds that died",
-            f"{s['birds_alive']:,} of your {placed:,} birds are alive.",
-            f"{lost:,} have died in {s['week']} weeks. That is "
-            f"{words.per_hundred(s['cum_mortality_pct'])} birds.",
+        h.page_top(
+            art.HEN,
+            value,
+            f"{most}{lost:,} of {a.flock.chicks_placed:,} have died.",
+            palette.BIRDS,
         )
     )
+    flagged = any(x.type is AlertType.MORTALITY_SPIKE for x in a.alerts)
+    says = " ".join(x for x in (missing, "Orange means too many." if flagged else "") if x)
     st.html(
-        h.card(
-            "<h2>Week by week</h2>",
-            f"<div>{_week_rows(a, set(flagged))}</div>",
-            h.para("Orange means more deaths than usual for that week.", True),
+        h.section(
+            "Died each week",
+            h.image(svg.deaths_chart(a), "Birds that died each week"),
+            h.para(says) if says else "",
         )
-        + h.card(
-            "<h2>Is this bad?</h2>",
-            h.para(
-                "Losing a few birds is normal. What matters is spotting a jump early. "
-                + _flagged_sentence(flagged)
-            ),
-            h.para(
-                "Losses in the first week are often about the chicks themselves or brooding: "
-                "warmth, water and first feed. A jump later on is more often heat or sickness."
-            ),
-        )
-        + h.steps(
-            [
-                "Walk the house and look for sick or slow birds.",
-                "Check that the house is not too hot and that air moves well.",
-                "Make sure every drinker and feeder works and is clean.",
-                "If deaths keep rising next week, call your vet.",
-            ]
+        + h.todo(
+            f"Count week {a.weeks_without_deaths[-1]} deaths."
+            if missing
+            else "Count dead birds every day.",
+            "Check heat, water and feed.",
+            "Still dying? Call a vet.",
         )
     )
-    footer(a)
+    how_we_know(a, *_workings(a))

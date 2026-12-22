@@ -12,28 +12,30 @@ from enum import StrEnum
 
 import pandas as pd
 
-from flocksense.alerts import Alert, AlertType, Severity
+from flocksense.alerts import AlertType, Severity
 from flocksense.analysis import FlockAnalysis
 from flocksense.config import get_settings
 from flocksense.predict import Method
 from flocksense.schemas import DAYS_PER_WEEK
+
+NOT_RECORDED = "not recorded"
+REFERENCE_ONLY = "Reference only, breed not confirmed"
 
 # Within this many % of normal, a size or feed figure reads as "about normal".
 _ABOUT_NORMAL_PCT = 2
 
 
 class View(StrEnum):
-    """The app's screens: the home dashboard and one explanation per card."""
+    """The app's screens: home, and one short page per subject."""
 
     HOME = "home"
     WEIGHT = "weight"
-    SIZE = "size"
     BIRDS = "birds"
     FEED = "feed"
 
 
 class Tone(StrEnum):
-    """Colour of a status chip: good news, worth a look, or act now."""
+    """Good news, something to do, or act now."""
 
     GOOD = "good"
     WATCH = "watch"
@@ -42,31 +44,107 @@ class Tone(StrEnum):
 
 @dataclass(frozen=True)
 class Verdict:
-    """A short phrase plus a chip, e.g. ("7% bigger", "Good", GOOD)."""
+    """A short phrase and how good or bad it is, e.g. ("7% bigger", GOOD)."""
 
     phrase: str
-    chip: str
     tone: Tone
 
 
 @dataclass(frozen=True)
-class Check:
-    """One row of "Things to check": a short title, one line of advice, and where it links."""
+class Status:
+    """The home screen's one message: what is going on and what to do about it."""
 
-    week: int
     title: str
-    detail: str
+    line: str
+    tone: Tone
     view: View
-    urgent: bool
+
+
+_WARNINGS = {
+    AlertType.MORTALITY_SPIKE: (
+        "Too many birds died this week.",
+        "Check heat, water, feed and sick birds.",
+        View.BIRDS,
+    ),
+    AlertType.GROWTH_LAG: (
+        "Your birds are too small.",
+        "Check feed, water and warmth.",
+        View.WEIGHT,
+    ),
+    AlertType.FEED_EFFICIENCY: (
+        "Too much feed for the growth.",
+        "Look for spilled or spoiled feed.",
+        View.FEED,
+    ),
+}
 
 
 def kg(value: float) -> str:
     return f"{value:.2f} kg"
 
 
+def days_word(days: int) -> str:
+    return "1 day" if days == 1 else f"{days} days"
+
+
 def day_month(ts: pd.Timestamp) -> str:
     """'1 Sep' (no leading zero, on every platform)."""
     return f"{ts.day} {ts:%b}"
+
+
+def farm_title(analysis: FlockAnalysis) -> str:
+    """Whose birds these are. Synthetic flocks are always named "Practice flock"."""
+    flock = analysis.flock
+    if flock.is_synthetic:
+        return "Practice flock"
+    return flock.farm_name or flock.flock_id
+
+
+def and_list(items: list[str]) -> str:
+    """['a', 'b', 'c'] -> 'a, b and c'."""
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def missing_deaths(analysis: FlockAnalysis) -> str:
+    """'Week 3 deaths were not recorded.' or '' when nothing is missing."""
+    weeks = analysis.weeks_without_deaths
+    if not weeks:
+        return ""
+    names = and_list([str(w) for w in weeks])
+    return f"Week {names} deaths were {NOT_RECORDED}."
+
+
+def assumptions(analysis: FlockAnalysis) -> list[str]:
+    """Everything the screen takes for granted because the farmer did not record it."""
+    flock, estimate = analysis.flock, analysis.feed_estimate
+    out = []
+    if not flock.start_date_confirmed:
+        out.append(
+            f"Start date {day_month(flock.start_date)} {flock.start_date.year} is not confirmed. "
+            "The birds' age depends on it."
+        )
+    if not analysis.breed_confirmed:
+        out.append(
+            "The breed is not confirmed. The “normal” line is the average of the breeds we have, "
+            "for reference only."
+        )
+    if analysis.weeks_without_deaths:
+        out.append(
+            f"{missing_deaths(analysis)} We count only the deaths we know about, so fewer birds "
+            "may be alive."
+        )
+    if estimate:
+        out.append(
+            f"We assume one feed bag is {estimate.bag_kg:g} kg. The real bag size is not confirmed."
+        )
+        out.append(
+            f"We assume each chick weighed about {estimate.chick_weight_kg * 1000:.0f} g on day 0."
+        )
+    if analysis.standard.is_placeholder:
+        out.append("The “normal” numbers are stand-ins until the official breed charts are added.")
+    if out:
+        out.append(f"We assume selling day is day {flock.target_sale_age_days}.")
+    return out
 
 
 def sale_week(analysis: FlockAnalysis) -> int:
@@ -77,14 +155,6 @@ def days_to_sale(analysis: FlockAnalysis) -> int:
     """Days from the last recorded week to the planned sale age (never negative)."""
     last_age = int(analysis.metrics["age_days"].iloc[-1])
     return max(analysis.flock.target_sale_age_days - last_age, 0)
-
-
-def per_hundred(pct: float) -> str:
-    """4.0 -> 'about 4 in every 100'. Easier to picture than a percentage."""
-    rounded = round(pct)
-    if rounded < 1:
-        return "fewer than 1 in every 100" if pct > 0 else "none"
-    return f"about {rounded} in every 100"
 
 
 def latest_weighed(analysis: FlockAnalysis) -> pd.Series | None:
@@ -98,15 +168,13 @@ def size_verdict(pct_of_standard: float) -> Verdict:
     growth = get_settings().alerts.growth
     diff = round(pct_of_standard - 100)
     if diff >= _ABOUT_NORMAL_PCT:
-        return Verdict(f"{diff}% bigger", "Good", Tone.GOOD)
+        return Verdict(f"{diff}% bigger", Tone.GOOD)
     if diff > -_ABOUT_NORMAL_PCT:
-        return Verdict("About normal", "Good", Tone.GOOD)
+        return Verdict("About normal", Tone.GOOD)
     phrase = f"{-diff}% smaller"
-    if pct_of_standard < growth.high_severity_pct_of_standard:
-        return Verdict(phrase, "Act now", Tone.BAD)
     if pct_of_standard < growth.pct_of_standard_threshold:
-        return Verdict(phrase, "Too small", Tone.BAD)
-    return Verdict(phrase, "Keep an eye on it", Tone.WATCH)
+        return Verdict(phrase, Tone.BAD)
+    return Verdict(phrase, Tone.WATCH)
 
 
 def expected_fcr(analysis: FlockAnalysis, age_days: float) -> float | None:
@@ -120,55 +188,68 @@ def feed_verdict(fcr: float, normal_fcr: float) -> Verdict:
     """Feed needed per kg of growth, compared with normal (lower is better)."""
     ratio = fcr / normal_fcr
     if ratio <= 1 + _ABOUT_NORMAL_PCT / 100:
-        return Verdict("Your birds use feed well.", "Good", Tone.GOOD)
+        return Verdict("Your birds use feed well.", Tone.GOOD)
     if ratio <= get_settings().alerts.feed_efficiency.fcr_ratio_threshold:
-        return Verdict("Your birds use a little more feed than normal.", "A bit high", Tone.WATCH)
-    return Verdict("Your birds use too much feed.", "Too high", Tone.BAD)
+        return Verdict("Your birds use a little more feed than normal.", Tone.WATCH)
+    return Verdict("Your birds use too much feed.", Tone.BAD)
 
 
-def headline(analysis: FlockAnalysis) -> str:
-    """The one sentence at the top of the home screen."""
-    latest_week = analysis.summary["week"]
-    recent = [a for a in analysis.alerts if a.week == latest_week]
-    if any(a.severity is Severity.HIGH for a in recent):
-        return "Your birds need a look this week."
-    if any(a.type is AlertType.GROWTH_LAG for a in recent):
-        return "Your birds are growing a bit slowly."
-    return "Your birds are doing well."
+def status(analysis: FlockAnalysis) -> Status:
+    """The single most important thing to tell the farmer right now.
 
-
-def _check(alert: Alert, metrics: pd.DataFrame) -> Check:
-    row = metrics.loc[metrics["week"] == alert.week].iloc[0]
-    urgent = alert.severity is Severity.HIGH
-    if alert.type is AlertType.MORTALITY_SPIKE:
-        return Check(
-            alert.week,
-            f"More birds died in week {alert.week}",
-            f"{int(row['deaths'])} birds. Check for heat, sickness, water and feed.",
+    A missing count comes first (we cannot honestly say all is well without it),
+    then the worst warning from the latest week, then good news.
+    """
+    week = analysis.summary["week"]
+    if week in analysis.weeks_without_deaths:
+        return Status(
+            f"How many birds died in week {week}?",
+            "Count them and write it down.",
+            Tone.WATCH,
             View.BIRDS,
-            urgent,
         )
-    if alert.type is AlertType.GROWTH_LAG:
-        return Check(
-            alert.week,
-            f"Birds were small in week {alert.week}",
-            f"{row['pct_of_standard']:.0f}% of normal size. Check feed, water and warmth.",
-            View.SIZE,
-            urgent,
-        )
-    return Check(
-        alert.week,
-        f"Too much feed used in week {alert.week}",
-        "Check for spilled or spoiled feed, and for sick birds.",
-        View.FEED,
-        urgent,
-    )
+    recent = [a for a in analysis.alerts if a.week == week]
+    if recent:
+        worst = min(recent, key=lambda a: a.severity is not Severity.HIGH)
+        title, line, view = _WARNINGS[worst.type]
+        tone = Tone.BAD if worst.severity is Severity.HIGH else Tone.WATCH
+        return Status(title, line, tone, view)
+    p = analysis.prediction
+    if days_to_sale(analysis) == 0:
+        line = "They are ready to sell."
+    elif p:
+        line = f"About {kg(p.point_kg)} each on selling day."
+    else:
+        line = "Keep weighing them every week."
+    return Status("Your birds are doing well.", line, Tone.GOOD, View.WEIGHT)
 
 
-def checks(analysis: FlockAnalysis) -> list[Check]:
-    """Alerts as short plain-words rows, newest week first."""
-    rows = [_check(a, analysis.metrics) for a in analysis.alerts]
-    return sorted(rows, key=lambda c: (-c.week, not c.urgent))
+def weight_row(analysis: FlockAnalysis) -> tuple[str, str]:
+    """(number, few words) for the home row and the top of the weight page."""
+    weighed = analysis.metrics[analysis.metrics["avg_weight_kg"].notna()]
+    if weighed.empty:
+        return "Not weighed", "yet"
+    last = weighed.iloc[-1]
+    week = int(last["week"])
+    when = "one bird now" if week == analysis.summary["week"] else f"one bird, week {week}"
+    return kg(last["avg_weight_kg"]), when
+
+
+def birds_row(analysis: FlockAnalysis) -> tuple[str, str]:
+    alive = analysis.summary["birds_alive"]
+    lost = analysis.flock.chicks_placed - alive
+    more = " or more" if analysis.weeks_without_deaths else ""
+    return f"{alive:,} alive", f"{lost:,}{more} died"
+
+
+def feed_row(analysis: FlockAnalysis) -> tuple[str, str]:
+    estimate, eaten = analysis.feed_estimate, analysis.summary["cum_feed_per_bird_kg"]
+    if estimate:
+        bags = f"{estimate.bags:g} bag{'' if estimate.bags == 1 else 's'}"
+        return bags, "of feed eaten"
+    if eaten is None:
+        return "Feed", NOT_RECORDED
+    return kg(eaten), "feed per bird"
 
 
 def method_in_words(analysis: FlockAnalysis) -> str:

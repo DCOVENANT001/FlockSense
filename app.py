@@ -3,7 +3,7 @@
 Run locally:  streamlit run app.py
 
 This file only wires the page together; the work happens in ``flocksense``.
-Screens: a home dashboard, and one plain-words explanation per card
+Screens: a one-glance home, and one short page each for weight, birds and feed
 (``flocksense/ui/views``). The current screen is kept in the URL (``?view=``).
 """
 
@@ -18,7 +18,10 @@ st.set_page_config(page_title="FlockSense", page_icon="🐔", layout="centered")
 theme.apply()
 
 view = nav.current_view()
-analysis = controls.choose_flock()
-if view is not nav.View.HOME:
-    nav.back_link()
-RENDERERS[view](analysis)
+screen, panel = st.container(), st.container()  # the panel is drawn first but shown last
+with screen, st.spinner("Getting your birds…"):
+    analysis = controls.choose_flock(panel)
+with screen:
+    if view is not nav.View.HOME:
+        nav.back_link()
+    RENDERERS[view](analysis)

@@ -18,10 +18,10 @@ from flocksense.analysis import FlockAnalysis
 from flocksense.ui import palette
 from flocksense.ui.words import sale_week
 
-# Plot area inside a 600 x 260 view box.
-_W, _H = 600, 260
-_LEFT, _RIGHT, _TOP, _BOTTOM = 56, 580, 24, 222
-_FONT = 'font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif"'
+# Plot area, drawn at about phone size so the labels stay readable.
+_W, _H = 360, 220
+_LEFT, _RIGHT, _TOP, _BOTTOM = 40, 348, 26, 190
+_FONT = 'font-family="Segoe UI, Roboto, -apple-system, sans-serif"'
 SVG_NS = "http://www.w3.org/2000/svg"
 
 
@@ -40,10 +40,13 @@ def weight_chart(analysis: FlockAnalysis) -> str:
     x_max = max(flock.target_sale_age_days, today)
 
     weighed = metrics[metrics["avg_weight_kg"].notna()]
-    forecast = prediction.forecast
+    forecast = None if prediction is None else prediction.forecast
+    cutoff = analysis.summary["week"] if prediction is None else prediction.cutoff_week
     std_ages = np.arange(0, min(x_max, standard.max_age) + 1)
     std_weights = standard.weight_at(std_ages)
-    peaks = [prediction.hi_kg, float(std_weights.max()), *weighed["avg_weight_kg"]]
+    peaks = [float(std_weights.max()), *weighed["avg_weight_kg"]]
+    if prediction is not None:
+        peaks.append(prediction.hi_kg)
     y_max = max(1, math.ceil(max(peaks) + 0.2))
 
     def x(age):
@@ -69,47 +72,49 @@ def weight_chart(analysis: FlockAnalysis) -> str:
         f'text-anchor="{anchor.get(age, "middle")}">{text}</text>'
         for age, text in ticks.items()
     ]
-    parts.append(f'<g fill="{palette.FAINT}" font-size="15" {_FONT}>{"".join(labels)}</g>')
+    parts.append(f'<g fill="{palette.MUTED}" font-size="12" {_FONT}>{"".join(labels)}</g>')
 
     parts.append(
-        f'<path d="{_path(x(std_ages), y(std_weights))}" fill="none" stroke="{palette.NORMAL}" '
-        'stroke-width="1.5" stroke-dasharray="4 4"/>'
+        f'<path d="{_path(x(std_ages), y(std_weights))}" fill="none" stroke="{palette.GUIDE}" '
+        'stroke-width="2" stroke-dasharray="4 4"/>'
     )
     if forecast is not None and len(forecast) > 1:
         band_x = np.concatenate([x(forecast["age_days"]), x(forecast["age_days"])[::-1]])
         band_y = np.concatenate([y(forecast["hi_kg"]), y(forecast["lo_kg"])[::-1]])
         parts.append(
-            f'<path d="{_path(band_x, band_y)} Z" fill="{palette.ORANGE}" fill-opacity="0.16"/>'
+            f'<path d="{_path(band_x, band_y)} Z" fill="{palette.FORECAST}" fill-opacity="0.16"/>'
         )
         parts.append(
             f'<path d="{_path(x(forecast["age_days"]), y(forecast["weight_kg"]))}" fill="none" '
-            f'stroke="{palette.ORANGE}" stroke-width="3" stroke-linecap="round"/>'
+            f'stroke="{palette.FORECAST}" stroke-width="3" stroke-linecap="round"/>'
         )
 
-    used = weighed[weighed["week"] <= prediction.cutoff_week]
-    later = weighed[weighed["week"] > prediction.cutoff_week]
+    used = weighed[weighed["week"] <= cutoff]
+    later = weighed[weighed["week"] > cutoff]
     if len(used) > 1:
         parts.append(
             f'<path d="{_path(x(used["age_days"]), y(used["avg_weight_kg"]))}" fill="none" '
-            f'stroke="{palette.BLUE}" stroke-width="2.5" stroke-linejoin="round"/>'
+            f'stroke="{palette.GOOD}" stroke-width="2.5" stroke-linejoin="round"/>'
         )
     dots = [
         f'<circle cx="{x(r.age_days):.1f}" cy="{y(r.avg_weight_kg):.1f}" r="5"/>'
         for r in used.itertuples()
     ]
-    parts.append(f'<g fill="{palette.BLUE}" stroke="#FFFFFF" stroke-width="2">{"".join(dots)}</g>')
+    parts.append(f'<g fill="{palette.GOOD}" stroke="#FFFFFF" stroke-width="2">{"".join(dots)}</g>')
     hollow = [
         f'<circle cx="{x(r.age_days):.1f}" cy="{y(r.avg_weight_kg):.1f}" r="5"/>'
         for r in later.itertuples()
     ]
     if hollow:
         parts.append(
-            f'<g fill="#FFFFFF" stroke="{palette.BLUE}" stroke-width="2">{"".join(hollow)}</g>'
+            f'<g fill="#FFFFFF" stroke="{palette.GOOD}" stroke-width="2">{"".join(hollow)}</g>'
         )
 
+    if prediction is None:
+        return "".join([*parts, "</svg>"])
     end_x, end_y = x(prediction.target_age_days), y(prediction.point_kg)
     parts.append(
-        f'<circle cx="{end_x:.1f}" cy="{end_y:.1f}" r="7" fill="{palette.ORANGE}" '
+        f'<circle cx="{end_x:.1f}" cy="{end_y:.1f}" r="7" fill="{palette.FORECAST}" '
         'stroke="#FFFFFF" stroke-width="2.5"/>'
         f'<text x="{end_x - 8:.1f}" y="{end_y - 13:.1f}" text-anchor="end" font-size="17" '
         f'font-weight="600" fill="{palette.INK}" {_FONT}>{prediction.point_kg:.2f} kg</text>'
@@ -119,14 +124,20 @@ def weight_chart(analysis: FlockAnalysis) -> str:
 
 
 def deaths_chart(analysis: FlockAnalysis) -> str:
-    """Birds that died each week. Weeks that raised a warning are orange; future weeks dashed."""
+    """Birds that died each week.
+
+    Weeks that raised a warning are orange. Future weeks are dashed and empty;
+    a past week with no record is dashed with a "?", never drawn as zero.
+    """
     metrics = analysis.metrics
     flagged = {a.week for a in analysis.alerts if a.type is AlertType.MORTALITY_SPIKE}
-    deaths = dict(zip(metrics["week"].astype(int), metrics["deaths"].astype(int), strict=True))
-    n_weeks = max(sale_week(analysis), max(deaths))
+    recorded = metrics[metrics["deaths"].notna()]
+    deaths = dict(zip(recorded["week"].astype(int), recorded["deaths"].astype(int), strict=True))
+    unknown = analysis.weeks_without_deaths
+    n_weeks = max(sale_week(analysis), int(metrics["week"].max()))
     step, bar, base, top = 45, 30, 110, 25
     width = 30 + step * n_weeks
-    tallest = max(max(deaths.values()), 1)
+    tallest = max([1, *deaths.values()])
 
     bars, numbers, names = [], [], []
     for week in range(1, n_weeks + 1):
@@ -136,11 +147,13 @@ def deaths_chart(analysis: FlockAnalysis) -> str:
         if week not in deaths:
             bars.append(
                 f'<rect x="{left}" y="{base - 14}" width="{bar}" height="14" rx="6" fill="none" '
-                f'stroke="{palette.LINE}" stroke-dasharray="3 3"/>'
+                f'stroke="{palette.GUIDE}" stroke-dasharray="3 3"/>'
             )
+            if week in unknown:
+                numbers.append(f'<text x="{centre}" y="{base - 21}">?</text>')
             continue
         height = max(deaths[week] / tallest * (base - top), 2)
-        colour = palette.ORANGE if week in flagged else palette.BAR
+        colour = palette.FORECAST if week in flagged else palette.BAR
         bars.append(
             f'<rect x="{left}" y="{base - height:.1f}" width="{bar}" height="{height:.1f}" '
             f'rx="6" fill="{colour}"/>'
@@ -153,5 +166,5 @@ def deaths_chart(analysis: FlockAnalysis) -> str:
         f"{''.join(bars)}"
         f'<g font-size="11" text-anchor="middle" {_FONT}>'
         f'<g fill="{palette.INK}" font-weight="600">{"".join(numbers)}</g>'
-        f'<g fill="{palette.FAINT}">{"".join(names)}</g></g></svg>'
+        f'<g fill="{palette.MUTED}">{"".join(names)}</g></g></svg>'
     )

@@ -30,5 +30,6 @@ them about any line of it.
 
 - Official breed-standard values (Aviagen Ross 308, Cobb-Vantress Cobb 500) to
   replace the placeholder CSVs in `data/breed_standards/`.
-- The real flock from FARM_A (anonymised), with consent, placed in `data/real/`.
+- GK's Farm (`GK_FARM_F1`, in `data/real/`): confirm placement date, breed, feed bag
+  size and week 3 deaths; add each new week as one line in `weekly_records.csv`.
 - A GitHub repository and a Streamlit Community Cloud deployment (owner's accounts).

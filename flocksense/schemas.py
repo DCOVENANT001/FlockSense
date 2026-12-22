@@ -7,8 +7,11 @@ and *all* problems are reported at once instead of stopping at the first one.
 Two layers of checks:
 
 1. **Row checks** (pydantic): types, ranges and allowed values in each row.
-2. **Table checks**: rules that need several rows, such as duplicate IDs, weeks
-   that skip a number, or more deaths than chicks placed.
+2. **Table checks**: rules that need several rows or columns, such as duplicate
+   IDs, weeks that skip a number, or more deaths than chicks placed.
+
+**A blank cell means "not recorded", never zero.** Real farm records have gaps;
+they are kept as gaps so that later steps can say so instead of guessing.
 """
 
 from __future__ import annotations
@@ -38,36 +41,68 @@ class _Row(BaseModel):
 
 
 class FlockRecord(_Row):
-    """One row of ``flocks.csv``: a batch of chicks placed together."""
+    """One row of ``flocks.csv``: a batch of chicks placed together.
+
+    ``breed`` may be blank, which means ``unknown``. A start date the farmer has
+    not confirmed is marked with ``start_date_confirmed = false`` and must be
+    explained in ``data_notes``. ``farm_name`` and ``location`` are shown on the
+    dashboard, so fill them in only with the farmer's agreement.
+    """
 
     flock_id: str = Field(min_length=1)
     farm_code: str = Field(min_length=1)
-    breed: Breed
+    breed: Breed = Breed.UNKNOWN
     start_date: date
     chicks_placed: int = Field(gt=0)
     target_sale_age_days: int = Field(default=42, gt=0, le=120)
     is_synthetic: bool
+    farm_name: str | None = None
+    location: str | None = None
+    start_date_confirmed: bool = True
+    data_notes: str | None = None
 
 
 class WeeklyRecord(_Row):
     """One row of ``weekly_records.csv``: what the farmer recorded for one week.
 
-    ``avg_weight_kg`` is optional because farmers often skip weighing. The
-    upper bound of 10 kg is a sanity check against typing errors (for example
-    grams typed into a kilogram column), not a biological claim.
+    Every measurement is optional; blank means "not recorded". The upper bound
+    of 10 kg is a sanity check against typing errors (for example grams typed
+    into a kilogram column), not a biological claim.
+
+    Feed is recorded in **one** of two ways per flock:
+
+    - ``feed_kg``: feed used that week by the whole flock;
+    - ``cum_feed_bags``: bags eaten **in total since day 0**, up to the end of
+      that week. For farmers who only count bags; it is never split into weeks.
     """
 
     flock_id: str = Field(min_length=1)
     week: int = Field(ge=1, le=20)
     avg_weight_kg: float | None = Field(default=None, gt=0, le=10)
-    feed_kg: float = Field(ge=0)
-    deaths: int = Field(ge=0)
+    feed_kg: float | None = Field(default=None, ge=0)
+    deaths: int | None = Field(default=None, ge=0)
     notes: str | None = None
+    max_weight_kg: float | None = Field(default=None, gt=0, le=10)
+    min_weight_kg: float | None = Field(default=None, gt=0, le=10)
+    cum_feed_bags: float | None = Field(default=None, ge=0)
 
 
 FLOCK_COLUMNS: tuple[str, ...] = tuple(FlockRecord.model_fields)
 WEEKLY_COLUMNS: tuple[str, ...] = tuple(WeeklyRecord.model_fields)
-_OPTIONAL_COLUMNS = {"target_sale_age_days", "avg_weight_kg", "notes"}
+# Columns a file may leave out entirely, so older files keep working.
+_OPTIONAL_COLUMNS = {
+    "target_sale_age_days",
+    "farm_name",
+    "location",
+    "start_date_confirmed",
+    "data_notes",
+    "avg_weight_kg",
+    "notes",
+    "max_weight_kg",
+    "min_weight_kg",
+    "cum_feed_bags",
+}
+_WEEKLY_FLOATS = ["avg_weight_kg", "feed_kg", "max_weight_kg", "min_weight_kg", "cum_feed_bags"]
 
 
 class DataValidationError(ValueError):
@@ -172,6 +207,11 @@ def validate_flocks_frame(frame: pd.DataFrame, source: str = "flocks.csv") -> pd
             errors.append(
                 f"flock_id '{flock_id}' appears more than once; each flock needs a unique ID."
             )
+        errors.extend(
+            f"Flock '{r.flock_id}' has an unconfirmed start date; say why in 'data_notes'."
+            for r in records
+            if not r.start_date_confirmed and not r.data_notes
+        )
     if errors:
         raise DataValidationError(source, errors)
 
@@ -192,9 +232,12 @@ def validate_weekly_frame(
 
     - every ``flock_id`` exists in the flocks table;
     - each (flock, week) appears once;
-    - weeks run 1, 2, 3, ... without gaps (feed must be complete to compute
-      cumulative feed and FCR; a missing *weight* is fine, a missing *week* is not);
-    - total deaths never exceed chicks placed.
+    - weeks run 1, 2, 3, ... without gaps (a blank *cell* is fine and means "not
+      recorded"; a missing *week* is not, because then nobody knows it is missing);
+    - total recorded deaths never exceed chicks placed;
+    - lowest <= average <= highest weight;
+    - a flock uses ``feed_kg`` or ``cum_feed_bags``, not both, and the bag total
+      never goes down.
 
     Raises:
         DataValidationError: listing every problem found.
@@ -208,7 +251,8 @@ def validate_weekly_frame(
         raise DataValidationError(source, errors)
 
     out = pd.DataFrame([r.model_dump() for r in records], columns=list(WEEKLY_COLUMNS))
-    out["avg_weight_kg"] = out["avg_weight_kg"].astype("float64")
+    out[_WEEKLY_FLOATS] = out[_WEEKLY_FLOATS].astype("float64")
+    out["deaths"] = out["deaths"].astype("Int64")  # whole numbers that can be missing
     errors.extend(_table_errors(out, flocks))
     if errors:
         raise DataValidationError(source, errors)
@@ -234,11 +278,39 @@ def _table_errors(weekly: pd.DataFrame, flocks: pd.DataFrame) -> list[str]:
             gaps = sorted(set(range(1, max(weeks) + 1)) - set(weeks))
             errors.append(
                 f"Flock '{flock_id}' is missing week(s) {', '.join(map(str, gaps))}. Add a row "
-                "for every week (leave the weight blank if the birds were not weighed)."
+                "for every week (leave a cell blank if it was not recorded)."
             )
         if flock_id in placed.index and group["deaths"].sum() > placed[flock_id]:
             errors.append(
                 f"Flock '{flock_id}' records {int(group['deaths'].sum())} deaths but only "
                 f"{int(placed[flock_id])} chicks were placed."
             )
+        errors.extend(_weight_order_errors(flock_id, group))
+        errors.extend(_feed_errors(flock_id, group.sort_values("week")))
+    return errors
+
+
+def _weight_order_errors(flock_id: str, group: pd.DataFrame) -> list[str]:
+    """Lowest <= average <= highest, for whichever of the three were recorded."""
+    low, avg, high = (group[f"{k}_weight_kg"] for k in ("min", "avg", "max"))
+    wrong = group.loc[(low > avg) | (avg > high) | (low > high), "week"]
+    return [
+        f"Flock '{flock_id}', week {week}: the weights must go lowest, average, highest."
+        for week in wrong
+    ]
+
+
+def _feed_errors(flock_id: str, group: pd.DataFrame) -> list[str]:
+    errors = []
+    bags = group["cum_feed_bags"].dropna()
+    if len(bags) and group["feed_kg"].notna().any():
+        errors.append(
+            f"Flock '{flock_id}' uses both 'feed_kg' and 'cum_feed_bags'. Use only one, so the "
+            "same feed is not counted twice."
+        )
+    if (bags.diff() < 0).any():
+        errors.append(
+            f"Flock '{flock_id}': 'cum_feed_bags' goes down. It must be the total since day 0, "
+            "not the bags used that week."
+        )
     return errors

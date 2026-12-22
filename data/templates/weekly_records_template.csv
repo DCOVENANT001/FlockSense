@@ -1,1 +1,1 @@
-flock_id,week,avg_weight_kg,feed_kg,deaths,notes
+flock_id,week,avg_weight_kg,min_weight_kg,max_weight_kg,deaths,cum_feed_bags,feed_kg,notes

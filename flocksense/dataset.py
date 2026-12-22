@@ -38,6 +38,10 @@ class FlockData:
     target_sale_age_days: int
     is_synthetic: bool
     weekly: pd.DataFrame
+    farm_name: str | None = None
+    location: str | None = None
+    start_date_confirmed: bool = True
+    data_notes: str | None = None
 
     @property
     def n_weeks(self) -> int:
@@ -55,6 +59,10 @@ class FlockData:
         """
         visible = self.weekly[self.weekly["week"] <= cutoff_week].reset_index(drop=True)
         return FlockData(**{**self.__dict__, "weekly": visible})
+
+
+def _text_or_none(value: object) -> str | None:
+    return None if value is None or pd.isna(value) else str(value)
 
 
 @dataclass(frozen=True)
@@ -85,6 +93,10 @@ class Dataset:
             target_sale_age_days=int(meta["target_sale_age_days"]),
             is_synthetic=bool(meta["is_synthetic"]),
             weekly=weekly,
+            farm_name=_text_or_none(meta.get("farm_name")),
+            location=_text_or_none(meta.get("location")),
+            start_date_confirmed=bool(meta.get("start_date_confirmed", True)),
+            data_notes=_text_or_none(meta.get("data_notes")),
         )
 
     def __iter__(self) -> Iterator[FlockData]:

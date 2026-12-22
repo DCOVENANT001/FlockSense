@@ -3,16 +3,18 @@
 Everything in this folder except this README and `.gitkeep` is ignored by git
 (see `.gitignore`). Real records stay on the researcher's machine.
 
-Put files here as:
+Files (columns are explained in `data/templates/README.md`):
 
-- `flocks.csv`
-- `weekly_records.csv`
+- `flocks.csv`: one row per flock
+- `weekly_records.csv`: one row per flock per week
 
-Rules before any real data is used:
+**When a farmer sends a new week,** add one line at the end of `weekly_records.csv`.
+Leave blank whatever they did not record. The app picks it up on refresh.
 
-1. The farmer has given consent for the records to be used for this research.
-2. The farm is identified only by an anonymised code (e.g. `FARM_A`). No names,
-   locations or phone numbers anywhere in the files.
+Rules:
+
+1. The farmer has agreed to the records being used for this research.
+2. A farm's name or location goes in only if the farmer agreed to it being shown;
+   otherwise use a code (e.g. `FARM_A`). Never phone numbers or personal details.
 3. `is_synthetic` is `false`.
-
-The app and the backtest pick these files up automatically when they exist.
+4. Doubts about the records go in `data_notes`. Never fill a gap with a guess.

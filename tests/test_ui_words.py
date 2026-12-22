@@ -5,7 +5,7 @@ import pytest
 
 from flocksense.analysis import analyse_flock
 from flocksense.predict import Method
-from flocksense.ui import html, svg, words
+from flocksense.ui import art, html, palette, svg, words
 from flocksense.ui.words import Tone, View
 
 
@@ -33,33 +33,31 @@ def test_feed_verdict_lower_is_better(fcr, tone):
     assert words.feed_verdict(fcr, normal_fcr=1.39).tone is tone
 
 
-@pytest.mark.parametrize(
-    ("pct", "text"),
-    [(4.0, "about 4 in every 100"), (0.3, "fewer than 1 in every 100"), (0.0, "none")],
-)
-def test_per_hundred(pct, text):
-    assert words.per_hundred(pct) == text
-
-
 def test_day_month_has_no_leading_zero():
     assert words.day_month(pd.Timestamp("2025-09-01")) == "1 Sep"
 
 
-def test_headline_is_calm_when_nothing_is_wrong(healthy):
-    assert words.headline(healthy) == "Your birds are doing well."
+def test_status_is_calm_when_nothing_is_wrong(healthy):
+    status = words.status(healthy)
+    assert (status.title, status.tone) == ("Your birds are doing well.", Tone.GOOD)
+    assert "on selling day" in status.line
 
 
-def test_headline_flags_a_bad_latest_week(flock_factory):
+def test_status_on_selling_day_says_ready(flock_factory):
+    flock = flock_factory([0.18, 0.45, 0.90, 1.45, 2.05, 2.65])
+    assert words.status(analyse_flock(flock)).line == "They are ready to sell."
+
+
+def test_status_shows_the_latest_problem_and_links_to_its_page(flock_factory):
     flock = flock_factory([0.15, 0.40, 0.80, 1.30], deaths=[0, 0, 0, 60])  # 6% in week 4
-    assert words.headline(analyse_flock(flock)) == "Your birds need a look this week."
+    status = words.status(analyse_flock(flock))
+    assert status.title == "Too many birds died this week."
+    assert (status.tone, status.view) == (Tone.BAD, View.BIRDS)
 
 
-def test_checks_link_to_the_right_page_newest_first(flock_factory):
-    flock = flock_factory([0.15, 0.40, 0.80, 1.30], deaths=[20, 0, 0, 30])
-    rows = words.checks(analyse_flock(flock))
-    assert [r.week for r in rows] == sorted((r.week for r in rows), reverse=True)
-    assert {r.view for r in rows} == {View.BIRDS}
-    assert rows[0].title == "More birds died in week 4"
+def test_status_ignores_a_problem_that_has_passed(flock_factory):
+    flock = flock_factory([0.15, 0.40, 0.80, 1.30], deaths=[30, 1, 1, 1])
+    assert words.status(analyse_flock(flock)).tone is Tone.GOOD
 
 
 def test_days_to_sale_counts_from_the_last_record(healthy):
@@ -79,18 +77,15 @@ def test_deaths_chart_marks_flagged_weeks_and_future_weeks(flock_factory):
     chart = svg.deaths_chart(analysis)
     assert chart.count("<rect") == 6  # four recorded weeks plus two still to come
     assert chart.count('stroke-dasharray="3 3"') == 2
-    assert "#FF9500" in chart  # week 1 raised a warning
+    assert palette.FORECAST in chart  # week 1 raised a warning
 
 
 def test_user_text_is_escaped():
-    check = words.Check(1, "<script>x</script>", "a & b", View.BIRDS, urgent=False)
-    row = html.check_row(check)
-    assert "<script>" not in row and "&lt;script&gt;" in row and "a &amp; b" in row
+    page = html.top_bar("<script>x</script> & sons", week=3)
+    assert "<script>" not in page and "&lt;script&gt;" in page and "&amp; sons" in page
 
 
-def test_range_bar_puts_the_dot_inside_the_band():
-    bar = html.range_bar(2.37, 2.64, 2.90)
-    left = float(bar.split("left:")[1].split("%")[0])
-    width = float(bar.split("width:")[1].split("%")[0])
-    dot = float(bar.split("left:")[2].split("%")[0])
-    assert left < dot < left + width
+def test_the_bird_grows_with_the_flock():
+    assert art.bird(7) != art.bird(28)
+    scales = [art.growth_scale(day, 42) for day in (0, 21, 42, 60)]
+    assert scales == sorted(scales) and scales[-1] == 1.0

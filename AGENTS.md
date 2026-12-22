@@ -17,10 +17,14 @@ A small, research-grade data product. Its records will be read by professors.
    `synthetic` in the file name, `is_synthetic = true` in the data, a banner in
    the UI and a note in the README.
 3. **Real farm data never enters git.** It lives in `data/real/`, which is
-   gitignored. Only anonymised farm codes (`FARM_A`) are used.
+   gitignored. Never copy its numbers into tests, docs or commit messages. Name a
+   farm only if it agreed; otherwise use a code (`FARM_A`).
 4. **Placeholder breed standards must say so.** Their `source` column starts with
    `PLACEHOLDER`; the loader flags them, and the UI shows a warning.
-5. **Every threshold lives in `config.yaml`,** never as a literal in the code.
+5. **Blank means "not recorded", never zero.** Figures that need an assumed value
+   (`assumptions` in `config.yaml`) go in `estimates.py`, are labelled "estimate",
+   list their assumptions on screen, and never raise alerts.
+6. **Every threshold lives in `config.yaml`,** never as a literal in the code.
 
 ## Repository map
 
@@ -43,20 +47,22 @@ flocksense/                The library. No Streamlit imports outside flocksense/
     api.py                 predict_sale_weight() and the method registry
   alerts.py                Rule-based, explainable warnings
   analysis.py              analyse_flock(): metrics + forecast + alerts in one bundle
+  estimates.py             Feed estimate from bag counts; weight spread (assumption-based)
   validate.py              Leave-future-out backtest (logic only)
   backtest_outputs.py      Backtest tables (CSV/Markdown) and figures (PNG)
   synthetic.py             Reproducible synthetic flocks
   report.py                One-page CSV / PDF flock report
-  ui/                      Streamlit UI (home screen + one plain-words page per card)
+  ui/                      Streamlit UI (one-glance home + one short page per subject)
     words.py               Numbers -> plain sentences and verdicts (Streamlit-free, tested)
     svg.py                 Weight and deaths charts as SVG strings (Streamlit-free, tested)
-    html.py                Card building blocks; escapes user text (Streamlit-free, tested)
-    palette.py             The app's colours
-    theme.py               Stylesheet; makes whole cards tappable
+    html.py                Building blocks; escapes user text (Streamlit-free, tested)
+    art.py                 The bird that grows with the flock, and the icons
+    palette.py             The app's colours (one job each)
+    theme.py               Stylesheet; makes whole blocks tappable
     nav.py                 Screen in the URL (?view=), tap_card(), back link
-    controls.py            Header and "Change flock or data" panel (on every screen)
+    controls.py            Closed "More" panel: flock, downloads, settings (on every screen)
     data_sources.py        Practice / upload / hand entry / local real data
-    views/                 home.py, weight.py, size.py, birds.py, feed.py; RENDERERS map
+    views/                 home.py, weight.py, birds.py, feed.py; RENDERERS map
 data/
   breed_standards/         <breed>.csv (placeholders until official values arrive)
   templates/               Blank CSV templates + column guide
@@ -80,10 +86,11 @@ tests/                     pytest suite, one test file per module
   I/O happens in `dataset.py`, `scripts/` and `app.py`.
 - Streamlit is imported only in `app.py` and `flocksense/ui/`.
 - App text is for farmers: everyday words, the answer first (see `ui/words.py`).
-  Technical detail goes under "Details for experts", never on the main cards.
+  Home is one message, one picture and three numbers, and must fit a phone without
+  scrolling. Do not add to it. Workings and assumptions go under "How we know".
 - `st.html` strips inline `<svg>`: pass charts and icons through `html.image()`.
-- Each home card opens its explanation through `nav.tap_card()` (an invisible
-  real button over the card, so touch, keyboard and screen readers all work).
+- Each home block opens its page through `nav.tap_card()` (an invisible
+  real button over the block, so touch, keyboard and screen readers all work).
 - Prefer clear vectorised pandas over clever code. Explain non-obvious maths in
   a comment.
 

@@ -236,11 +236,63 @@ can't drift from the numbers."
 
 ---
 
+## 2026-12-22: Step 8, first real farm (GK's Farm)
+
+**Built**
+- The first real flock, `GK_FARM_F1`, in `data/real/` (gitignored, so its numbers
+  are not in this log either). Label: "Real farm data · GK's Farm, Nigeria".
+- Schema: blank cells mean "not recorded"; new `cum_feed_bags`, `min_weight_kg`,
+  `max_weight_kg`, `farm_name`, `location`, `start_date_confirmed`, `data_notes`.
+- `flocksense/estimates.py`: estimated cumulative FCR from bag counts, and weight
+  spread. An on-screen "What we assumed" list on every page.
+- `tests/test_incomplete_records.py`, with made-up numbers only.
+
+**Decisions**
+- **Missing deaths are not zero.** Livability uses known deaths and says "at most";
+  metrics that would be silently wrong are blank.
+- **Estimates are kept apart from measurements** and never raise alerts, so an
+  assumed bag size cannot cause a false alarm.
+- **The bag total is a column of the weekly file,** not a separate file, so a new
+  week stays a one-line append. It is never split into weeks.
+- **No forecast for an unknown breed until three weighings.** Scaling a breed curve
+  makes no sense without a breed. This applies to every unknown-breed flock.
+- **The estimate's reference value uses the same formula** (feed per kg *gained*),
+  so like is compared with like. It still rests on placeholder breed curves.
+- Vaccines are kept in the weekly `notes`; there is no health-event table yet.
+
+**Interview line:** "The first real farm's records had gaps, so I built the system to
+say 'not recorded' and list its assumptions instead of filling gaps with guesses."
+
+---
+
+## 2026-12-22: Step 9, one-glance redesign
+
+**Built**
+- Home is now one message, one picture and three numbers. The practice/real badge,
+  cards, chips and warning list are gone. The size page is merged into weight.
+- `ui/art.py` draws a bird that grows with the flock. New colours and font.
+- "More" (flock, downloads, settings) and "How we know" (sums, assumptions) are
+  closed by default. The app opens on the real farm when this computer has one.
+
+**Decisions**
+- **One message, not a list.** The missing count comes first, then the worst warning
+  from the latest week, then good news. Older warnings stay on their own page.
+- **The label is now the flock's name.** Synthetic flocks are always titled "Practice
+  flock"; the word "synthetic" stays in the flock chooser, reports and file names.
+- **Key doubts stay in view** ("… or more died", "Estimate, if one bag is
+  25 kg", "Reference only"); the full assumption list is one tap away.
+
+**Interview line:** "I cut the home screen to what a farmer needs in five seconds: is
+my flock fine, and what should I do. The science is one tap behind it."
+
+---
+
 ## Open items (need the owner)
 
 1. Official breed-standard tables (Ross 308, Cobb 500), transcribed into
    `data/breed_standards/`, then regenerate the synthetic data, backtest and notebook.
-2. FARM_A's real flock in `data/real/` (consent confirmed, anonymised).
+2. GK's Farm: confirm placement date, breed, bag size and week 3 deaths; keep the
+   farmer's written agreement to use the records and show the farm's name.
 3. Create the GitHub repo, push, and deploy on Streamlit Community Cloud
    (owner's accounts); add the live link to the README.
 4. README "Owner to add/confirm" items in §2.
